@@ -20,7 +20,7 @@
 |---|---|---|---|
 | 1 | [业务系统通过 API 调用 Octop 企业专家](scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，业务系统接收结果 | 已有 Demo |
 | 2 | [业务系统集成 AI 对话助手](scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天 UI，固定绑定企业专家；初始化简短业务上下文，员工持续多轮提问 | 已有 Demo |
-| 3 | [业务系统 AI 快速录单](scenes/03-ai-form-filling.md) | 员工自然语言描述业务，专家返回结构化字段，业务系统校验并填充原生表单 | 方案已定义，Demo 待开发 |
+| 3 | [业务系统 AI 快速录单](scenes/03-ai-form-filling.md) | 员工自然语言描述业务，专家返回结构化字段，业务系统校验并填充原生表单 | 已有 Demo |
 
 ## 公共架构规范
 
@@ -43,7 +43,7 @@
 
 - [场景 3：业务系统 AI 快速录单](scenes/03-ai-form-filling.md)：定义自然语言录单、表单 Schema、结构化字段输出、缺失信息澄清、业务规则校验、原生表单填充和人工确认。第一版以 OA 请假单作为 Demo。
 
-场景 3 目前是方案文档，尚未实现 Demo。专家只负责理解和字段转换；业务系统负责字段映射、业务校验、表单填充和正式提交。
+场景 3 Demo 已验证请假单自然语言识别、缺失信息澄清、OA 模拟校验和模拟提交；专家只负责理解和字段转换，业务系统负责字段映射、业务校验、表单填充和正式提交。Demo 页面为 `/scenes/leave-request/`，对外 API 为 `GET /api/ai/form-drafts/schema`、`POST /api/ai/form-drafts/interpret` 与 `POST /api/ai/form-drafts/submit`。联调专家为 `OCTOP_FORM_AGENT_ID=oa-hr`，可与场景 1、场景 2 共用同一 Octop 用户凭证。
 
 ## 场景边界
 

@@ -16,25 +16,26 @@
 |---|---|---|
 | [场景 1：业务系统通过 API 调用企业专家](doc/scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，结果返回业务系统 | 已有 Demo |
 | [场景 2：业务系统集成 AI 对话助手](doc/scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天界面，绑定固定企业专家；初始化简短业务上下文，支持员工多轮对话 | 已有 Demo |
-| [场景 3：业务系统 AI 快速录单](doc/scenes/03-ai-form-filling.md) | 员工用自然语言描述业务，专家返回结构化字段，业务系统校验并填充原生表单 | 方案已定义，Demo 待开发 |
+| [场景 3：业务系统 AI 快速录单](doc/scenes/03-ai-form-filling.md) | 员工用自然语言描述业务，专家返回结构化字段，业务系统校验并填充原生表单 | 已有 Demo |
 
 场景按**交互方式和 AI 结果如何进入业务流程**划分，不按 OA、CRM、ERP 等系统名称或人工/事件/定时等任务触发来源划分。同一种场景可以复用于多个业务系统。
 
 ## 当前 Demo
 
-仓库中的假 OA 提供两个示例：
+仓库中的假 OA 提供三个示例：
 
 - 入口：http://127.0.0.1:18781/
 - 场景 1（访客报销）：http://127.0.0.1:18781/scenes/visitor-bx/
 - 场景 2（合同审批 + 嵌入式聊天）：http://127.0.0.1:18781/scenes/contract-approval/
-- 业务后台：`app.py`（场景 1 分析）+ `scene2_chat.py`（场景 2 会话与多轮转发）
+- 场景 3（请假申请 + AI 快速录单）：http://127.0.0.1:18781/scenes/leave-request/
+- 业务后台：`app.py`（场景 1 分析）+ `scene2_chat.py`（场景 2 会话）+ `scene3_form.py`（场景 3 录单）
 - Octop 服务账号配置：本地 `.env`，禁止提交到 Git
 
-启动方式：安装 requirements.txt 中的依赖，复制 `.env.example` 为 `.env`，配置 Octop 地址与同一服务账号密码；场景 1 用 `OCTOP_AGENT_ID`（如 `system-oa`），场景 2 合同聊天用 `OCTOP_CHAT_AGENT_ID`（联调默认 `oa-riskLegal`，[8088 上的法务风险专家](https://copilot.superic.com:8088/chat/oa-riskLegal)）；可选 `OCTOP_ATTACHMENTS_DIR`。然后执行：
+启动方式：安装 requirements.txt 中的依赖，复制 `.env.example` 为 `.env`，配置 Octop 地址与同一服务账号密码；场景 1 用 `OCTOP_AGENT_ID`（如 `system-oa`），场景 2 合同聊天用 `OCTOP_CHAT_AGENT_ID`（联调默认 `oa-riskLegal`，[8088 上的法务风险专家](https://copilot.superic.com:8088/chat/oa-riskLegal)），场景 3 请假录单用 `OCTOP_FORM_AGENT_ID`（联调默认 `oa-hr`，[8088 上的人事专家](https://copilot.superic.com:8088/chat/oa-hr)）；可选 `OCTOP_ATTACHMENTS_DIR`。然后执行：
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 
-开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义业务系统原生聊天组件、多轮对话、精简上下文初始化、按需业务数据和权限边界；场景 3 的[文档](doc/scenes/03-ai-form-filling.md)定义自然语言录单、表单 Schema、结构化字段输出、缺失信息澄清、OA 校验和人工确认。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。文档中的 Octop 协议与身份能力仍需在目标版本验证。
+开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义业务系统原生聊天组件、多轮对话、精简上下文初始化、按需业务数据和权限边界；场景 3 的[文档](doc/scenes/03-ai-form-filling.md)定义自然语言录单、表单 Schema、结构化字段输出、缺失信息澄清、OA 校验和人工确认。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。场景 3 Demo 对外 API 为 `GET /api/ai/form-drafts/schema`、`POST /api/ai/form-drafts/interpret` 与 `POST /api/ai/form-drafts/submit`。文档中的 Octop 协议与身份能力仍需在目标版本验证。
 
 ## 公共架构规范
 

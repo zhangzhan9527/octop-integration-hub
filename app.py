@@ -436,6 +436,9 @@ async def api_status() -> dict[str, Any]:
         "octop_base": cfg["base"] or None,
         "agent_id": cfg["agent_id"] or None,
         "chat_agent_id": chat_agent,
+        "form_agent_id": os.environ.get("OCTOP_FORM_AGENT_ID", "").strip()
+        or cfg["agent_id"]
+        or None,
         "attachments": names,
         "attachments_dir": cfg["attachments_dir"] or None,
     }
@@ -491,8 +494,10 @@ async def api_analyze(body: AnalyzeBody) -> dict[str, Any]:
 
 
 from scene2_chat import router as scene2_router
+from scene3_form import router as scene3_router
 
 app.include_router(scene2_router)
+app.include_router(scene3_router)
 
 app.mount(
     "/scenes",

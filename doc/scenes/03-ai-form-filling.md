@@ -24,8 +24,8 @@
   "schema_version": "1.0",
   "fields": {
     "leave_type": "annual_leave",
-    "start_date": "2026-12-28",
-    "end_date": "2026-12-29",
+    "start_at": "2026-12-28 09:00",
+    "end_at": "2026-12-29 18:15",
     "reason": "回家处理个人事务"
   },
   "missing_fields": [],
@@ -123,7 +123,7 @@ flowchart TD
 | 业务系统 | OA | 标识来源系统 |
 | 表单类型 | leave_request | 稳定的表单标识 |
 | 表单用途 | 员工请假申请 | 说明当前任务 |
-| 字段定义 | leave_type、start_date、end_date、reason | 允许专家返回的字段范围 |
+| 字段定义 | leave_type、start_at、end_at、reason | 允许专家返回的字段范围 |
 | 字段类型 | enum、date、string、number | 约束值格式 |
 | 可选项 | annual_leave、sick_leave、personal_leave | 枚举值及显示名称映射 |
 | 必填规则 | start_date、end_date 必填 | 识别缺失字段 |
@@ -132,6 +132,8 @@ flowchart TD
 | 其他必要上下文 | 当前员工可申请的假别范围（如确有必要） | 只提供完成字段识别所需的最小数据 |
 
 不要默认把员工全部档案、所有历史单据、全部附件或完整 OA 数据库内容放进提示词。年假余额、工作日历、审批规则等应由 OA 权威接口校验；只有在解释或选择字段确实需要时，才提供必要的摘要或受控选项。
+
+请假时段这类**填单约定**（例如「上午」对应 `2026-12-22 09:00` 至 `2026-12-22 12:30`，「下午半天」对应 `14:15` 至 `18:15`，超过 4 小时记 1 天）应由业务系统写在 Schema 和每次 interpret 的上下文中，不要把 OA 制度的权威副本只放在 Octop Skill 或专家人设里。开始/结束时间精确到分钟，格式 `YYYY-MM-DD HH:MM`。专家按本次请求里的约定填字段；OA 仍负责套标准时间和折算天数。
 
 ### 6.2 表单 Schema 应由业务系统维护
 
@@ -155,14 +157,18 @@ flowchart TD
       ]
     },
     {
-      "name": "start_date",
-      "type": "date",
-      "required": true
+      "name": "start_at",
+      "type": "datetime",
+      "required": true,
+      "format": "YYYY-MM-DD HH:MM",
+      "example": "2026-12-22 09:00"
     },
     {
-      "name": "end_date",
-      "type": "date",
-      "required": true
+      "name": "end_at",
+      "type": "datetime",
+      "required": true,
+      "format": "YYYY-MM-DD HH:MM",
+      "example": "2026-12-22 12:30"
     },
     {
       "name": "reason",
@@ -188,8 +194,8 @@ flowchart TD
   "schema_version": "1.0",
   "fields": {
     "leave_type": "annual_leave",
-    "start_date": "2026-12-28",
-    "end_date": "2026-12-29",
+    "start_at": "2026-12-28 09:00",
+    "end_at": "2026-12-29 18:15",
     "reason": "回家处理个人事务"
   },
   "missing_fields": [],
@@ -407,9 +413,14 @@ AI 快速录单面向交互式场景，应尽量让员工快速看到字段识�
 - 若需要长文档、多阶段分析或大量工具调用，不应塞入快速录单链路，应由业务系统拆分并转入适合的后台任务模式。
 - 记录专家调用耗时、失败率、澄清次数、Schema 校验失败数和业务校验失败数，以评估录单体验。
 
-## 13. Demo 开发建议：OA 请假单
+## 13. Demo：OA 请假单
 
-第一版 Demo 建议只做一个真实闭环，不追求通用表单平台。
+第一版 Demo 只做一个真实闭环，不追求通用表单平台。本仓库已实现该闭环。
+
+- 页面：http://127.0.0.1:18781/scenes/leave-request/
+- 联调专家：`OCTOP_FORM_AGENT_ID=oa-hr`（[8088 人事专家](https://copilot.superic.com:8088/chat/oa-hr)），可与场景 1、场景 2 共用同一 Octop 用户
+- 业务 API：`GET /api/ai/form-drafts/schema`、`POST /api/ai/form-drafts/interpret`、`POST /api/ai/form-drafts/submit`
+- 澄清复用同一 `draft_id` 对应的 Octop Thread；提交为 Demo 模拟记录，页面标明 Mock
 
 ### 13.1 页面范围
 
@@ -427,13 +438,16 @@ AI 快速录单面向交互式场景，应尽量让员工快速看到字段识�
 - 固定表单类型：`leave_request`。
 - 固定 Schema 版本：`1.0`。
 - 请假类型及允许选项。
-- 开始日期、结束日期、事由等字段定义。
+- 开始/结束时间（`YYYY-MM-DD HH:MM`，如 `2026-12-22 09:00`）、事由等字段定义。
+- OA 请假时段规则（上午 `09:00-12:30` 计 0.5 天；下午半天 `14:15-18:15`；超过 4 小时记 1 天）。
 - 当前日期和时区。
 - 员工自然语言描述。
 
 ### 13.3 第一版验收用例
 
-- [ ] “我明天请一天年假，家里有事”能够识别假别、日期和事由。
+- [ ] “我明天请一天年假，家里有事”能够识别假别、日期时间和事由。
+- [ ] “明天请上午年假”填 `09:00` 至 `12:30`，折算 0.5 天。
+- [ ] “明天下午请半天事假”填 `14:15` 至 `18:15`，而不是 `13:45-18:15`。
 - [ ] “下周一到周三请年假”能够识别日期区间。
 - [ ] “帮我请一天假”会询问缺少的假别和日期，不伪造值。
 - [ ] “我想请年假，但具体哪天还没定”不会生成虚构日期。

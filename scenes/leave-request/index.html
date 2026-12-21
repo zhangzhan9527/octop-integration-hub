@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>请假申请</title>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top-row">
+        <div class="crumb">
+          <a href="/">首页</a><span>&gt;</span>人事<span>&gt;</span><b>请假申请</b>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="aiBtn" class="primary">AI 快速录单</button>
+        </div>
+      </div>
+
+      <div class="title-row">
+        <div class="title-mid">
+          <h1>请假申请</h1>
+          <div class="stamp" id="formStamp">草稿</div>
+        </div>
+        <div class="meta" id="metaLine"></div>
+      </div>
+
+      <section class="mod ai-mod" id="aiPanel" hidden>
+        <div class="mod-hd">AI 快速录单 <span id="aiMode"></span></div>
+        <div class="ai-body">
+          <label>用一句话描述请假安排</label>
+          <textarea id="nlInput" rows="3" placeholder="例如：明天请上午年假，家里有事。"></textarea>
+          <div class="ai-actions">
+            <button type="button" class="primary" id="interpretBtn">识别并填表</button>
+            <span class="hint">可多次补充；同一草稿在同一会话中澄清。</span>
+          </div>
+          <div id="aiStatus" class="ai-status"></div>
+        </div>
+      </section>
+
+      <form id="leaveForm">
+        <section class="mod">
+          <div class="mod-hd">请假单基本信息</div>
+          <table class="kv">
+            <tr>
+              <th>申请人</th>
+              <td id="applicant"></td>
+              <th>年假余额（模拟）</th>
+              <td id="balance"></td>
+            </tr>
+            <tr>
+              <th>请假类型</th>
+              <td>
+                <select id="leave_type" name="leave_type" required>
+                  <option value="">请选择</option>
+                </select>
+              </td>
+              <th>当前日期</th>
+              <td id="todayCell"></td>
+            </tr>
+            <tr>
+              <th>开始时间</th>
+              <td><input type="datetime-local" id="start_at" name="start_at" step="60" required /></td>
+              <th>结束时间</th>
+              <td><input type="datetime-local" id="end_at" name="end_at" step="60" required /></td>
+            </tr>
+            <tr>
+              <th>折算天数</th>
+              <td id="durationCell">—</td>
+              <th></th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>请假事由</th>
+              <td colspan="3">
+                <textarea id="reason" name="reason" rows="3" maxlength="500" required></textarea>
+              </td>
+            </tr>
+          </table>
+        </section>
+        <div class="form-foot">
+          <button type="submit" class="primary" id="submitBtn" disabled>确认提交（模拟）</button>
+          <span class="hint" id="submitHint">需先通过 AI 识别且 OA 校验通过，或手工填齐后仍须校验。</span>
+        </div>
+      </form>
+      <p class="demo-note" id="demoNote"></p>
+    </div>
+    <div id="toast" hidden></div>
+    <script src="page.js"></script>
+  </body>
+</html>
