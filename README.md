@@ -37,6 +37,8 @@
 
 开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义业务系统原生聊天组件、多轮对话、精简上下文初始化、按需业务数据和权限边界；场景 3 的[文档](doc/scenes/03-ai-form-filling.md)定义自然语言录单、表单 Schema、结构化字段输出、缺失信息澄清、OA 校验和人工确认。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。场景 3 Demo 对外 API 为 `GET /api/ai/form-drafts/schema`、`POST /api/ai/form-drafts/interpret` 与 `POST /api/ai/form-drafts/submit`。文档中的 Octop 协议与身份能力仍需在目标版本验证。
 
+联调接口可导入 [postman/](postman/README.md) 中的 Collection 与 Environment：先看「Octop 直连」如何 login / 建 Thread / WebSocket `user_turn`，再用「Demo 业务 API」对照三个场景。
+
 ## 公共架构规范
 
 - [业务系统多账号、多专家接入与路由设计](doc/architecture/multi-account-multi-expert.md)：明确业务系统可按管理责任、业务调用量和运行维护需要，自主决定 Octop 账号与专家数量，并在业务功能调用时按服务端配置路由到目标账号和专家。账号和专家均不限制为一个。
