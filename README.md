@@ -16,8 +16,9 @@
 |---|---|---|
 | [场景 1：业务系统通过 API 调用企业专家](doc/scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，结果返回业务系统 | 已有 Demo |
 | [场景 2：业务系统集成 AI 对话助手](doc/scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天界面，绑定固定企业专家；初始化简短业务上下文，支持员工多轮对话 | 已有 Demo |
+| [场景 3：业务系统 AI 快速录单](doc/scenes/03-ai-form-filling.md) | 员工用自然语言描述业务，专家返回结构化字段，业务系统校验并填充原生表单 | 方案已定义，Demo 待开发 |
 
-场景按**交互方式**划分，不按 OA、CRM、ERP 等系统名称或人工/事件/定时等任务触发来源划分。同一种场景可以复用于多个业务系统。
+场景按**交互方式和 AI 结果如何进入业务流程**划分，不按 OA、CRM、ERP 等系统名称或人工/事件/定时等任务触发来源划分。同一种场景可以复用于多个业务系统。
 
 ## 当前 Demo
 
@@ -33,7 +34,7 @@
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 
-开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义业务系统原生聊天组件、多轮对话、精简上下文初始化、按需业务数据和权限边界。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。文档中的 Octop 协议与身份能力仍需在目标版本验证。
+开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义业务系统原生聊天组件、多轮对话、精简上下文初始化、按需业务数据和权限边界；场景 3 的[文档](doc/scenes/03-ai-form-filling.md)定义自然语言录单、表单 Schema、结构化字段输出、缺失信息澄清、OA 校验和人工确认。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。文档中的 Octop 协议与身份能力仍需在目标版本验证。
 
 ## 公共架构规范
 
