@@ -86,7 +86,7 @@
 | customer_analysis | octop-account-customer | customer-analysis | 客户分析调用量较大，独立配置 |
 | expense_reimbursement | octop-account-finance | oa-financial | 报销分析 |
 | approval_assistant | octop-account-oa | oa-approval | 审批辅助 |
-| contract_review | octop-account-legal | contract-review | 合同分析 |
+| contract_review | octop-account-legal | oa-riskLegal | 合同/法务风险助手（本仓库场景 2 Demo） |
 
 表格仅为配置示例，账号名称和专家 ID 均由实际部署创建后填写，不是预置账号或专家。
 
