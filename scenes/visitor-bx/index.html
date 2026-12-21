@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>访客报销</title>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top-row">
+        <div class="crumb" id="crumb"></div>
+        <div class="toolbar" id="toolbar"></div>
+      </div>
+
+      <div class="title-row">
+        <div class="title-mid">
+          <h1 id="docTitle"></h1>
+          <div class="stamp" aria-hidden="true">已办结</div>
+        </div>
+        <div class="barcode-box">
+          <svg id="barcode" width="168" height="42" aria-label="条形码"></svg>
+          <div class="barcode-no" id="barcodeNo"></div>
+        </div>
+      </div>
+
+      <section class="mod">
+        <div class="mod-hd">报销单基本信息</div>
+        <table class="kv" id="infoTable"></table>
+      </section>
+
+      <section class="mod">
+        <div class="mod-hd">费用明细</div>
+        <div class="tbl-scroll">
+          <table class="grid" id="expenseTable"></table>
+        </div>
+        <table class="kv sums" id="sumTable"></table>
+      </section>
+
+      <section class="mod">
+        <div class="mod-hd">收款账户明细</div>
+        <table class="grid" id="payTable"></table>
+      </section>
+
+      <section class="mod ai-mod" id="aiMod" hidden>
+        <div class="mod-hd">智能分析 <span id="aiMode"></span></div>
+        <div class="ai-body" id="aiBody"></div>
+      </section>
+
+      <section class="mod">
+        <div class="mod-hd">
+          流程处理
+          <nav class="tabs" id="flowTabs"></nav>
+        </div>
+        <div class="tab-panes">
+          <div class="pane on" data-pane="处理">
+            <div class="flow-bar">
+              <label><input type="checkbox" id="showRecords" checked /> 显示审批记录</label>
+              <label><input type="radio" name="scope" value="全部" checked /> 全部</label>
+              <label><input type="radio" name="scope" value="本机构" /> 本机构</label>
+              <label><input type="radio" name="scope" value="本部门" /> 本部门</label>
+              <a href="#" id="flowTrack">流程跟踪</a>
+              <span class="scope-hint" id="scopeHint"></span>
+            </div>
+            <table class="grid" id="recordTable"></table>
+            <div class="flow-foot" id="flowFoot"></div>
+          </div>
+          <div class="pane" data-pane="状态">
+            <table class="grid">
+              <thead>
+                <tr>
+                  <th>节点</th>
+                  <th>状态</th>
+                  <th>处理人</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>起草节点</td>
+                  <td>已完成</td>
+                  <td>谭林</td>
+                </tr>
+                <tr>
+                  <td>报销人确认</td>
+                  <td>已跳过</td>
+                  <td>谭林</td>
+                </tr>
+                <tr>
+                  <td>结束节点</td>
+                  <td>已完成</td>
+                  <td>系统</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pane" data-pane="图">
+            <div class="flow-chart">
+              <span>起草</span><i></i><span>报销人确认</span><i></i><span class="end">结束</span>
+            </div>
+          </div>
+          <div class="pane" data-pane="表格">
+            <table class="grid">
+              <thead>
+                <tr>
+                  <th>序号</th>
+                  <th>节点名称</th>
+                  <th>到达时间</th>
+                  <th>离开时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>起草节点</td>
+                  <td>2026-10-22 09:55</td>
+                  <td>2026-10-22 09:55</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>报销人确认</td>
+                  <td>2026-10-22 09:55</td>
+                  <td>2026-10-22 09:55</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>结束节点</td>
+                  <td>2026-10-22 09:55</td>
+                  <td>2026-10-22 09:55</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pane" data-pane="日志">
+            <table class="grid">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>内容</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>2026-10-22 09:55:01</td>
+                  <td>创建流程实例</td>
+                </tr>
+                <tr>
+                  <td>2026-10-22 09:55:02</td>
+                  <td>提交文档</td>
+                </tr>
+                <tr>
+                  <td>2026-10-22 09:55:14</td>
+                  <td>流程结束</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+    <script src="page.js"></script>
+  </body>
+</html>
