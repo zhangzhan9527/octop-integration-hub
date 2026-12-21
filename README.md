@@ -27,7 +27,7 @@
 - 业务后台：app.py
 - Octop 服务账号配置：本地 .env，禁止提交到 Git
 
-启动方式：安装 requirements.txt 中的依赖，复制 .env.example 为 .env，按需配置 Octop 服务端地址、服务账号和专家 ID，然后执行：
+启动方式：安装 requirements.txt 中的依赖，复制 .env.example 为 .env，按需配置 Octop 服务端地址、服务账号、专家 ID，以及可选的本机附件目录 `OCTOP_ATTACHMENTS_DIR`（发票 PDF 等，不要提交到 Git），然后执行：
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 

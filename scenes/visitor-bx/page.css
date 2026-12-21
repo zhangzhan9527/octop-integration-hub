@@ -206,7 +206,10 @@ table { width: 100%; border-collapse: collapse; }
   border-left-color: #2b7dc0;
 }
 
-.ai-body { border: 1px solid #bfbfbf; border-top: 0; padding: 10px 12px; min-height: 64px; }
+.ai-body { border: 1px solid #bfbfbf; border-top: 0; padding: 0; min-height: 0; }
+.ai-body .kv { margin: 0; border-left: 0; border-right: 0; border-bottom: 0; }
+.ai-body .kv th { width: 88px; }
+.ai-body ul.risks { margin: 0; padding-left: 18px; text-align: left; }
 .ai-body .badge {
   display: inline-block;
   padding: 1px 8px;

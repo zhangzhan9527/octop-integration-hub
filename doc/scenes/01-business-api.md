@@ -77,7 +77,9 @@
 
 输入类型不决定场景归属。只要业务系统后台通过 API 提交任务并获取结果，JSON、文本、PDF 或图片都可以属于场景 1。
 
-**文件传递能力需要按 Octop 当前版本的上传、附件引用和访问授权接口单独确认。** 不能仅因为文本消息可以通过 WebSocket 发送，就推断文件也可以直接放进同一条消息中传输。
+当前 Demo 的文件传递方式：浏览器不上传文件。业务后台从本机 `OCTOP_ATTACHMENTS_DIR` 读取发票 PDF/图片，先调用 `POST /api/agents/{id}/upload` 写入专家工作区 `inbound/`，再在 `user_turn.messages[].content` 中附带 `{type:file, workspace_path}`（图片用 `{type:image}`）。员工仍不进入 Octop 聊天窗口。
+
+专家能否读出 PDF 正文，取决于该专家已启用的文件/OCR 工具，而不是上传接口本身。上传成功只表示文件已进入工作区。
 
 ### 3.2 输出结果
 
@@ -139,7 +141,8 @@
   → 业务后台 POST /api/analyze
   → Octop POST /api/auth/login           服务账号获取 JWT
   → Octop POST /api/agents/{id}/threads  创建 Thread（rebind=false）
-  → Octop WSS  /api/agents/{id}/chat/ws  发送 user_turn + 单据 JSON
+  → Octop POST /api/agents/{id}/upload   单据附件（如发票 PDF）写入专家 inbound/
+  → Octop WSS  /api/agents/{id}/chat/ws  user_turn：单据 JSON + type:file 附件块
   → 后台接收流式响应并提取结果
   → 业务页原位展示
 ```
@@ -152,6 +155,7 @@
 - 创建 Thread 时使用 `rebind=false`，避免影响管理端当前会话。
 - 示例专家 ID 通过 `OCTOP_AGENT_ID` 配置；当前联调目标为环境中的 `system-oa` 专家。
 - 当前 Demo 将专家流式回复拼接后提取 JSON，并在原页面展示。
+- 若配置了 `OCTOP_ATTACHMENTS_DIR`，分析前会把该目录下的 PDF/图片作为本单附件上传；浏览器不传文件。
 
 以上是当前 Demo 的实现事实，不代表所有 Octop 版本、部署方式或生产项目都必须采用完全相同的接口组合。
 
@@ -236,7 +240,7 @@ octop-integration-hub/
 
 以下内容不影响场景 1 的定义，但在具体项目接入前需要结合 Octop 当前版本和部署环境验证：
 
-1. 文件上传、附件引用及专家读取附件的完整 API 流程。
+1. 专家实际读取 PDF 正文的能力（OCR/解析工具是否已对该专家启用）。上传与 `type:file` 引用已在当前 Demo 接通。
 2. 应用级凭证是否可用，以及与本地服务账号登录的权限差异。
 3. 结构化输出能力及其稳定性、错误处理方式。
 4. Thread、附件、工作区和长期记忆的隔离边界。

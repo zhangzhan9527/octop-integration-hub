@@ -6,6 +6,7 @@ import json
 import os
 import re
 import ssl
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -91,7 +92,23 @@ def _octop_cfg() -> dict[str, str]:
         "user": os.environ.get("OCTOP_USERNAME", "").strip(),
         "password": os.environ.get("OCTOP_PASSWORD", ""),
         "agent_id": os.environ.get("OCTOP_AGENT_ID", "").strip(),
+        "attachments_dir": os.environ.get("OCTOP_ATTACHMENTS_DIR", "").strip(),
     }
+
+
+_ATTACH_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+
+def local_attachment_paths() -> list[Path]:
+    raw = os.environ.get("OCTOP_ATTACHMENTS_DIR", "").strip()
+    if not raw:
+        return []
+    folder = Path(raw)
+    if not folder.is_dir():
+        return []
+    return sorted(
+        p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in _ATTACH_EXTS
+    )
 
 
 def mock_analyze(bill: dict[str, Any]) -> dict[str, Any]:
@@ -116,6 +133,7 @@ def mock_analyze(bill: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "source": "mock",
+        "parse_ok": True,
         "summary": summary,
         "risks": risks or ["未发现明显合规问题（模拟规则）。"],
         "suggestion": suggestion,
@@ -123,32 +141,102 @@ def mock_analyze(bill: dict[str, Any]) -> dict[str, Any]:
             suggestion
         ],
         "reason": "本地规则模拟，未调用专家。配置 .env 后走 Octop。",
+        "attachments": list(bill.get("attachments") or []),
     }
 
 
 def _extract_json(text: str) -> dict[str, Any] | None:
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.S)
-    blob = fence.group(1) if fence else None
-    if blob is None:
-        m = re.search(r"\{[\s\S]*\}", text)
-        blob = m.group(0) if m else None
-    if not blob:
+    if not text or not text.strip():
         return None
+    stripped = text.strip()
     try:
-        data = json.loads(blob)
+        data = json.loads(stripped)
+        return data if isinstance(data, dict) else None
     except json.JSONDecodeError:
-        return None
-    return data if isinstance(data, dict) else None
+        pass
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.S)
+    candidates: list[str] = []
+    if fence:
+        candidates.append(fence.group(1))
+    start = text.find("{")
+    if start >= 0:
+        decoder = json.JSONDecoder()
+        try:
+            data, _end = decoder.raw_decode(text[start:])
+            if isinstance(data, dict):
+                return data
+        except json.JSONDecodeError:
+            pass
+        candidates.append(text[start : text.rfind("}") + 1])
+    for blob in candidates:
+        try:
+            data = json.loads(blob)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict):
+            return data
+    return None
 
 
-def build_prompt(doc: dict[str, Any]) -> str:
+def _structured_result(
+    *,
+    source: str,
+    thread_id: str | None,
+    agent_id: str | None,
+    parsed: dict[str, Any] | None,
+) -> dict[str, Any]:
+    labels = {"pass": "建议通过", "review": "建议复核", "reject": "建议退回"}
+    if not parsed:
+        return {
+            "source": source,
+            "parse_ok": False,
+            "thread_id": thread_id,
+            "agent_id": agent_id,
+            "summary": "",
+            "risks": [],
+            "suggestion": "review",
+            "suggestion_label": labels["review"],
+            "reason": "专家未返回可解析的结构化结果，页面不展示原始对话。",
+        }
+    suggestion = str(parsed.get("suggestion") or "review").lower()
+    if suggestion not in labels:
+        suggestion = "review"
+    risks = parsed.get("risks")
+    if not isinstance(risks, list):
+        risks = [str(risks)] if risks else []
+    risks = [str(x) for x in risks if str(x).strip()]
+    return {
+        "source": source,
+        "parse_ok": True,
+        "thread_id": thread_id,
+        "agent_id": agent_id,
+        "summary": str(parsed.get("summary") or "").strip(),
+        "risks": risks,
+        "suggestion": suggestion,
+        "suggestion_label": labels[suggestion],
+        "reason": str(parsed.get("reason") or "").strip(),
+    }
+
+
+def build_prompt(doc: dict[str, Any], attachment_names: list[str]) -> str:
+    extra = ""
+    if attachment_names:
+        extra = (
+            "本单另有附件："
+            + "、".join(attachment_names)
+            + "。请阅读附件（发票 PDF/图片），核对金额、日期、销方/购方是否与单据一致；"
+            "不一致必须写入 risks。\n"
+        )
     return (
-        "你是企业内部单据审核助手。根据下面的单据 JSON，给出分析。"
+        "你是企业内部单据审核助手。根据下面的单据 JSON"
+        + ("和附件" if attachment_names else "")
+        + "给出分析。"
         "只输出一个 JSON 对象，不要 Markdown 说明，字段必须是：\n"
         '{"summary":"一段中文摘要","risks":["风险1","风险2"],'
         '"suggestion":"pass 或 review 或 reject","reason":"判断理由"}\n'
         "suggestion：无明显问题用 pass；需人工看用 review；明显违规用 reject。\n"
-        f"单据：\n{json.dumps(doc, ensure_ascii=False, indent=2)}"
+        + extra
+        + f"单据：\n{json.dumps(doc, ensure_ascii=False, indent=2)}"
     )
 
 
@@ -193,11 +281,88 @@ async def octop_new_thread(base: str, token: str, agent_id: str) -> str:
         return str(tid)
 
 
-async def octop_turn(base: str, token: str, agent_id: str, thread_id: str, text: str) -> str:
+async def octop_upload(
+    base: str, token: str, agent_id: str, path: Path
+) -> dict[str, str]:
+    suffix = path.suffix.lower()
+    mime = {
+        ".pdf": "application/pdf",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+    }.get(suffix, "application/octet-stream")
+    data = path.read_bytes()
+    async with _http() as client:
+        r = await client.post(
+            f"{base}/api/agents/{agent_id}/upload",
+            headers={"Authorization": f"Bearer {token}"},
+            files={"file": (path.name, data, mime)},
+            timeout=60.0,
+        )
+    if r.status_code >= 400:
+        raise HTTPException(
+            status_code=502,
+            detail=f"上传附件失败 HTTP {r.status_code}: {r.text[:400]}",
+        )
+    body = r.json()
+    workspace_path = str(body.get("workspace_path") or body.get("path") or "")
+    if not workspace_path:
+        raise HTTPException(status_code=502, detail="上传附件未返回 workspace_path")
+    return {
+        "filename": str(body.get("filename") or path.name),
+        "media_type": str(body.get("media_type") or mime),
+        "workspace_path": workspace_path,
+        "url": str(body.get("url") or ""),
+    }
+
+
+async def octop_turn(
+    base: str,
+    token: str,
+    agent_id: str,
+    thread_id: str,
+    text: str,
+    files: list[dict[str, str]] | None = None,
+) -> str:
     parsed = urlparse(base)
     scheme = "wss" if parsed.scheme == "https" else "ws"
     ws_url = f"{scheme}://{parsed.netloc}/api/agents/{agent_id}/chat/ws?token={token}"
     ssl_ctx = ssl._create_unverified_context() if scheme == "wss" else None
+    content: list[dict[str, Any]] = [{"type": "text", "text": text}]
+    for item in files or []:
+        mime = item.get("media_type") or ""
+        if mime.startswith("image/"):
+            content.append(
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "url",
+                        "url": item.get("url") or "",
+                        "media_type": mime,
+                    },
+                    "preview_url": item.get("url") or "",
+                    "workspace_path": item["workspace_path"],
+                    "filename": item.get("filename") or "attachment",
+                }
+            )
+        else:
+            content.append(
+                {
+                    "type": "file",
+                    "filename": item.get("filename") or "attachment",
+                    "media_type": mime,
+                    "workspace_path": item["workspace_path"],
+                }
+            )
+    payload: dict[str, Any] = {
+        "type": "user_turn",
+        "text": text,
+        "thread_id": thread_id,
+        "hitl_policy": {"mode": "allow_all"},
+        "messages": [{"role": "user", "content": content if files else text}],
+    }
     chunks: list[str] = []
     err: str | None = None
     async with websockets.connect(
@@ -206,18 +371,10 @@ async def octop_turn(base: str, token: str, agent_id: str, thread_id: str, text:
         max_size=8 * 1024 * 1024,
         open_timeout=20,
         close_timeout=10,
+        ping_interval=20,
+        ping_timeout=60,
     ) as ws:
-        await ws.send(
-            json.dumps(
-                {
-                    "type": "user_turn",
-                    "text": text,
-                    "thread_id": thread_id,
-                    "hitl_policy": {"mode": "allow_all"},
-                },
-                ensure_ascii=False,
-            )
-        )
+        await ws.send(json.dumps(payload, ensure_ascii=False))
         async for raw in ws:
             try:
                 msg = json.loads(raw)
@@ -247,10 +404,13 @@ async def index() -> FileResponse:
 async def api_status() -> dict[str, Any]:
     cfg = _octop_cfg()
     live = bool(cfg["base"] and cfg["user"] and cfg["agent_id"])
+    names = [p.name for p in local_attachment_paths()]
     return {
         "octop_live": live,
         "octop_base": cfg["base"] or None,
         "agent_id": cfg["agent_id"] or None,
+        "attachments": names,
+        "attachments_dir": cfg["attachments_dir"] or None,
     }
 
 
@@ -268,8 +428,23 @@ async def api_analyze(body: AnalyzeBody) -> dict[str, Any]:
     try:
         token = await octop_login(cfg["base"], cfg["user"], cfg["password"])
         thread_id = await octop_new_thread(cfg["base"], token, cfg["agent_id"])
+        paths = local_attachment_paths()
+        uploaded: list[dict[str, str]] = []
+        for path in paths:
+            uploaded.append(
+                await octop_upload(cfg["base"], token, cfg["agent_id"], path)
+            )
+        names = [p.name for p in paths]
+        if names:
+            bill = dict(bill)
+            bill["attachments"] = names
         raw = await octop_turn(
-            cfg["base"], token, cfg["agent_id"], thread_id, build_prompt(bill)
+            cfg["base"],
+            token,
+            cfg["agent_id"],
+            thread_id,
+            build_prompt(bill, names),
+            files=uploaded,
         )
     except HTTPException:
         raise
@@ -278,26 +453,14 @@ async def api_analyze(body: AnalyzeBody) -> dict[str, Any]:
             status_code=502,
             detail=f"连不上 Octop {cfg['base']}: {exc}",
         ) from exc
-    parsed = _extract_json(raw) or {}
-    suggestion = str(parsed.get("suggestion") or "review").lower()
-    if suggestion not in {"pass", "review", "reject"}:
-        suggestion = "review"
-    labels = {"pass": "建议通过", "review": "建议复核", "reject": "建议退回"}
-    risks = parsed.get("risks")
-    if not isinstance(risks, list):
-        risks = [str(risks)] if risks else []
-    risks = [str(x) for x in risks if str(x).strip()]
-    return {
-        "source": "octop",
-        "thread_id": thread_id,
-        "agent_id": cfg["agent_id"],
-        "summary": str(parsed.get("summary") or raw[:800] or "专家未返回摘要"),
-        "risks": risks or ["专家未列出风险条目。"],
-        "suggestion": suggestion,
-        "suggestion_label": labels[suggestion],
-        "reason": str(parsed.get("reason") or ""),
-        "raw_preview": raw[:1200],
-    }
+    result = _structured_result(
+        source="octop",
+        thread_id=thread_id,
+        agent_id=cfg["agent_id"],
+        parsed=_extract_json(raw),
+    )
+    result["attachments"] = names
+    return result
 
 
 app.mount(

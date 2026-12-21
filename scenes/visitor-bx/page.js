@@ -14,7 +14,7 @@ const PAGE = {
     费用归属期: "2026-10",
     说明: "1111",
     关联文档: "SMC2026100002_ces_向岚超_2026-10-15",
-    附件: "暂无附件",
+    附件: "加载中…",
     是否计提: "否",
     是否冲销计提: "否",
   },
@@ -121,6 +121,10 @@ function billPayload() {
     period: PAGE.info.费用归属期,
     remark: PAGE.info.说明,
     related_doc: PAGE.info.关联文档,
+    attachments:
+      PAGE.info.附件 && PAGE.info.附件 !== "暂无附件" && PAGE.info.附件 !== "加载中…"
+        ? PAGE.info.附件.split("、")
+        : [],
     total: PAGE.totals.apply,
     lines: PAGE.expenses.map((x) => ({
       date: x.date,
@@ -338,21 +342,46 @@ function mockAnalyze(b) {
   };
 }
 
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function renderResult(r) {
   const mod = document.getElementById("aiMod");
   const body = document.getElementById("aiBody");
   mod.hidden = false;
-  const risks = (r.risks || []).map((x) => `<li>${x}</li>`).join("");
-  const note =
-    r.source === "octop"
-      ? "结果来自后台专家，本页不展示专家名称。"
-      : "当前为本页模拟。OA 后台 .env 配好账号后走专家。";
+  const risks = (r.risks || [])
+    .map((x) => `<li>${esc(x)}</li>`)
+    .join("");
+  const sug = ["pass", "review", "reject"].includes(r.suggestion) ? r.suggestion : "review";
   body.innerHTML = `
-    <span class="badge ${r.suggestion}">${r.suggestion_label}</span>
-    <p>${r.summary || ""}</p>
-    <ul>${risks}</ul>
-    ${r.reason ? `<p>${r.reason}</p>` : ""}
-    <p class="foot-note">${note}</p>`;
+    <table class="kv">
+      <tr>
+        <th>分析结论</th>
+        <td><span class="badge ${sug}">${esc(r.suggestion_label || "建议复核")}</span></td>
+      </tr>
+      <tr>
+        <th>摘要</th>
+        <td>${esc(r.summary || "—")}</td>
+      </tr>
+      <tr>
+        <th>风险提示</th>
+        <td>${risks ? `<ul class="risks">${risks}</ul>` : "—"}</td>
+      </tr>
+      <tr>
+        <th>判断理由</th>
+        <td>${esc(r.reason || "—")}</td>
+      </tr>
+      <tr>
+        <th>核验附件</th>
+        <td>${(r.attachments || []).length ? esc((r.attachments || []).join("、")) : "本单无附件"}</td>
+      </tr>
+    </table>
+    ${r.parse_ok === false ? '<p class="err">未解析到结构化字段，原始对话不在本页展示。</p>' : ""}`;
 }
 
 async function bindAi() {
@@ -361,9 +390,14 @@ async function bindAi() {
     if (res.ok) {
       const data = await res.json();
       document.getElementById("aiMode").textContent = data.octop_live ? "已接专家" : "未配账号（本页模拟）";
+      const names = Array.isArray(data.attachments) ? data.attachments : [];
+      PAGE.info.附件 = names.length ? names.join("、") : "暂无附件";
+      renderInfo();
     }
   } catch (_) {
     document.getElementById("aiMode").textContent = "未配账号（本页模拟）";
+    PAGE.info.附件 = "暂无附件";
+    renderInfo();
   }
   document.getElementById("aiBtn").addEventListener("click", async () => {
     const btn = document.getElementById("aiBtn");
