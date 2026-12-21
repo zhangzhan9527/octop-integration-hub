@@ -31,7 +31,7 @@
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 
-详细说明见 [场景 1 文档](doc/scenes/01-business-api.md)。
+开发人员请优先阅读[场景 1 开发接入手册](doc/scenes/01-business-api-developer-guide.md)，其中包含业务 API 契约、Octop 调用步骤、附件传递、响应结构、错误处理和生产接入要求。场景定义见[场景 1 文档](doc/scenes/01-business-api.md)。
 
 ## 文档原则
 
