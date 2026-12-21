@@ -14,7 +14,8 @@
 
 | 场景 | 说明 | 状态 |
 |---|---|---|
-| [场景 1：业务系统通过 API 调用企业专家](doc/scenes/01-business-api.md) | 业务系统后台调用指定专家，结果返回业务系统；员工不需要进入 Octop 聊天窗口 | 已有 Demo |
+| [场景 1：业务系统通过 API 调用企业专家](doc/scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，结果返回业务系统 | 已有 Demo |
+| [场景 2：业务系统集成 AI 对话助手](doc/scenes/02-business-chat-assistant.md) | 业务系统自建聊天 UI，初始化时注入精简业务上下文，员工多轮提问，专家按需获取业务详情 | 文档已定义，Demo 待开发 |
 | [场景 2：业务系统集成 AI 对话助手](doc/scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天界面，绑定固定企业专家；初始化简短业务上下文，支持员工多轮对话 | 设计文档已完成，Demo 待开发 |
 
 场景按**交互方式**划分，不按 OA、CRM、ERP 等系统名称或人工/事件/定时等任务触发来源划分。同一种场景可以复用于多个业务系统。
@@ -32,7 +33,7 @@
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 
-开发人员请优先阅读[场景 1 开发接入手册](doc/scenes/01-business-api-developer-guide.md)，其中包含业务 API 契约、Octop 调用步骤、附件传递、响应结构、错误处理和生产接入要求。场景定义见[场景 1 文档](doc/scenes/01-business-api.md)。
+开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-business-chat-assistant.md)定义嵌入式多轮对话、精简上下文初始化和按需获取业务数据的方式。
 
 场景 2 开发人员请先阅读[场景 2 文档](doc/scenes/02-embedded-ai-assistant.md)，明确自建聊天 UI、固定专家、简短上下文初始化、多轮 Thread、按需业务数据和权限边界，再据此实现独立 Demo。文档中的 Octop 协议与身份能力仍需在目标版本验证。
 
