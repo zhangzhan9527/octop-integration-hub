@@ -1,6 +1,8 @@
 # 场景 1：业务系统通过 API 调用 Octop 企业专家
 
 > 场景特征：员工在原业务系统中完成操作，无需进入 Octop 聊天界面。这里的“无聊天”描述员工交互方式，不代表 Octop 内部不使用 Thread + Turn。
+>
+> **开发人员接入入口：** 请先阅读[场景 1 开发接入手册](01-business-api-developer-guide.md)。手册包含 Demo 业务接口、Octop 调用顺序、JSON 请求/响应、附件传递、错误处理和生产接入要求；本页说明场景定义与边界。
 
 ## 一句话定义
 
@@ -77,9 +79,9 @@
 
 输入类型不决定场景归属。只要业务系统后台通过 API 提交任务并获取结果，JSON、文本、PDF 或图片都可以属于场景 1。
 
-当前 Demo 的文件传递方式：浏览器不上传文件。业务后台从本机 `OCTOP_ATTACHMENTS_DIR` 读取发票 PDF/图片，先调用 `POST /api/agents/{id}/upload` 写入专家工作区 `inbound/`，再在 `user_turn.messages[].content` 中附带 `{type:file, workspace_path}`（图片用 `{type:image}`）。员工仍不进入 Octop 聊天窗口。
+当前 Demo 的文件传递方式：浏览器不上传文件。业务后台从本机 `OCTOP_ATTACHMENTS_DIR` 读取发票 PDF/图片，先调用 `POST /api/agents/{id}/upload` 写入专家工作区，再在 `user_turn.messages[].content` 中附带文件引用（图片使用图片内容块）。员工仍不进入 Octop 聊天窗口。
 
-专家能否读出 PDF 正文，取决于该专家已启用的文件/OCR 工具，而不是上传接口本身。上传成功只表示文件已进入工作区。
+**当前 Demo 附件目录是全局目录，每次分析都会上传目录内全部匹配文件，不是按单据选择附件。仅用于单机联调，禁止直接用于多员工生产环境。** 生产系统必须按当前业务任务和权限明确选择附件。专家能否读出 PDF 正文，取决于该专家已启用的文件/OCR 工具；上传成功只表示文件已进入工作区。
 
 ### 3.2 输出结果
 
