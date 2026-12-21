@@ -219,7 +219,7 @@ octop-integration-hub/
   doc/
     README.md
     scenes/
-      01-business-api-no-chat.md
+      01-business-api.md
   scenes/
     visitor-bx/
   app.py
