@@ -33,7 +33,7 @@
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 
-开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义嵌入式多轮对话、精简上下文初始化、按需业务数据和权限边界。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。文档中的 Octop 协议与身份能力仍需在目标版本验证。
+开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义业务系统原生聊天组件、多轮对话、精简上下文初始化、按需业务数据和权限边界。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。文档中的 Octop 协议与身份能力仍需在目标版本验证。
 
 ## 公共架构规范
 
