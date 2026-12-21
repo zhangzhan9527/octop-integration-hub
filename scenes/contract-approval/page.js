@@ -220,9 +220,27 @@ function bindChat() {
   });
 }
 
+async function loadChatAgentLabel() {
+  try {
+    const res = await fetch("/api/status");
+    if (!res.ok) return;
+    const data = await res.json();
+    const id = data.chat_agent_id || data.agent_id;
+    if (id) {
+      document.getElementById("chatTitle").textContent =
+        id === "oa-riskLegal" ? "法务风险助手" : `助手 · ${id}`;
+      const mode = document.getElementById("chatMode");
+      if (mode && !mode.textContent) mode.textContent = `专家 ${id}`;
+    }
+  } catch (_) {
+    /* ignore */
+  }
+}
+
 async function boot() {
   renderToolbar();
   bindChat();
+  loadChatAgentLabel();
   try {
     const c = await loadContract();
     renderContract(c);

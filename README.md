@@ -29,7 +29,7 @@
 - 业务后台：`app.py`（场景 1 分析）+ `scene2_chat.py`（场景 2 会话与多轮转发）
 - Octop 服务账号配置：本地 `.env`，禁止提交到 Git
 
-启动方式：安装 requirements.txt 中的依赖，复制 .env.example 为 .env，按需配置 Octop 服务端地址、服务账号、专家 ID，以及可选的本机附件目录 OCTOP_ATTACHMENTS_DIR（发票 PDF 等，不要提交到 Git），然后执行：
+启动方式：安装 requirements.txt 中的依赖，复制 `.env.example` 为 `.env`，配置 Octop 地址与同一服务账号密码；场景 1 用 `OCTOP_AGENT_ID`（如 `system-oa`），场景 2 合同聊天用 `OCTOP_CHAT_AGENT_ID`（联调默认 `oa-riskLegal`，[8088 上的法务风险专家](https://copilot.superic.com:8088/chat/oa-riskLegal)）；可选 `OCTOP_ATTACHMENTS_DIR`。然后执行：
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 

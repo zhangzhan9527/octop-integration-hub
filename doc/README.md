@@ -36,7 +36,7 @@
 
 - [场景 2：业务系统集成 AI 对话助手](scenes/02-embedded-ai-assistant.md)：定义自建聊天 UI、固定专家、短上下文初始化、多轮对话、按需业务数据、Thread 生命周期、安全隔离和 Demo 验收范围。
 
-场景 2 Demo 已验证多轮 Thread 与同 Thread 追问；不代表员工身份委托、静默初始化、消息恢复或取消能力已在生产环境验证。开发前应按文档中的能力验证清单，在目标 Octop 版本和部署环境中逐项确认。多账号/多专家路由见[公共架构规范](architecture/multi-account-multi-expert.md)（Demo 中场景 1 用 `OCTOP_AGENT_ID`，场景 2 可单独配置 `OCTOP_CHAT_AGENT_ID`）。
+场景 2 Demo 已验证多轮 Thread 与同 Thread 追问；不代表员工身份委托、静默初始化、消息恢复或取消能力已在生产环境验证。开发前应按文档中的能力验证清单，在目标 Octop 版本和部署环境中逐项确认。多账号/多专家路由见[公共架构规范](architecture/multi-account-multi-expert.md)：Demo 中场景 1 用 `OCTOP_AGENT_ID`（如 `system-oa`），场景 2 合同助手用 `OCTOP_CHAT_AGENT_ID=oa-riskLegal`，可与场景 1 共用同一 Octop 用户凭证。
 
 ## 场景边界
 

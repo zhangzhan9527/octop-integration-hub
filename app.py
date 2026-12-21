@@ -429,11 +429,13 @@ async def index() -> FileResponse:
 async def api_status() -> dict[str, Any]:
     cfg = _octop_cfg()
     live = bool(cfg["base"] and cfg["user"] and cfg["agent_id"])
+    chat_agent = os.environ.get("OCTOP_CHAT_AGENT_ID", "").strip() or cfg["agent_id"] or None
     names = [p.name for p in local_attachment_paths()]
     return {
         "octop_live": live,
         "octop_base": cfg["base"] or None,
         "agent_id": cfg["agent_id"] or None,
+        "chat_agent_id": chat_agent,
         "attachments": names,
         "attachments_dir": cfg["attachments_dir"] or None,
     }
