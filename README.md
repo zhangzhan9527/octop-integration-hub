@@ -14,7 +14,7 @@
 
 | 场景 | 说明 | 状态 |
 |---|---|---|
-| [场景 1：业务系统通过 API 调用企业专家](doc/scenes/01-business-api-no-chat.md) | 业务系统后台调用指定专家，结果返回业务系统；员工不需要进入 Octop 聊天窗口 | 已有 Demo |
+| [场景 1：业务系统通过 API 调用企业专家](doc/scenes/01-business-api.md) | 业务系统后台调用指定专家，结果返回业务系统；员工不需要进入 Octop 聊天窗口 | 已有 Demo |
 
 场景按**交互方式**划分，不按 OA、CRM、ERP 等系统名称或人工/事件/定时等任务触发来源划分。同一种场景可以复用于多个业务系统。
 
@@ -31,7 +31,7 @@
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 
-详细说明见 [场景 1 文档](doc/scenes/01-business-api-no-chat.md)。
+详细说明见 [场景 1 文档](doc/scenes/01-business-api.md)。
 
 ## 文档原则
 
