@@ -7,6 +7,7 @@ import os
 import re
 import ssl
 from pathlib import Path
+from collections.abc import AsyncIterator
 from typing import Any
 from urllib.parse import urlparse
 
@@ -318,18 +319,11 @@ async def octop_upload(
     }
 
 
-async def octop_turn(
-    base: str,
-    token: str,
-    agent_id: str,
+def _user_turn_payload(
     thread_id: str,
     text: str,
     files: list[dict[str, str]] | None = None,
-) -> str:
-    parsed = urlparse(base)
-    scheme = "wss" if parsed.scheme == "https" else "ws"
-    ws_url = f"{scheme}://{parsed.netloc}/api/agents/{agent_id}/chat/ws?token={token}"
-    ssl_ctx = ssl._create_unverified_context() if scheme == "wss" else None
+) -> dict[str, Any]:
     content: list[dict[str, Any]] = [{"type": "text", "text": text}]
     for item in files or []:
         mime = item.get("media_type") or ""
@@ -356,14 +350,28 @@ async def octop_turn(
                     "workspace_path": item["workspace_path"],
                 }
             )
-    payload: dict[str, Any] = {
+    return {
         "type": "user_turn",
         "text": text,
         "thread_id": thread_id,
         "hitl_policy": {"mode": "allow_all"},
         "messages": [{"role": "user", "content": content if files else text}],
     }
-    chunks: list[str] = []
+
+
+async def iter_octop_turn(
+    base: str,
+    token: str,
+    agent_id: str,
+    thread_id: str,
+    text: str,
+    files: list[dict[str, str]] | None = None,
+) -> AsyncIterator[str]:
+    parsed = urlparse(base)
+    scheme = "wss" if parsed.scheme == "https" else "ws"
+    ws_url = f"{scheme}://{parsed.netloc}/api/agents/{agent_id}/chat/ws?token={token}"
+    ssl_ctx = ssl._create_unverified_context() if scheme == "wss" else None
+    payload = _user_turn_payload(thread_id, text, files)
     err: str | None = None
     async with websockets.connect(
         ws_url,
@@ -382,9 +390,13 @@ async def octop_turn(
                 continue
             kind = str(msg.get("type") or "")
             if kind == "token":
-                chunks.append(str(msg.get("content") or ""))
+                piece = str(msg.get("content") or "")
+                if piece:
+                    yield piece
             elif kind in {"assistant", "text", "message"}:
-                chunks.append(str(msg.get("content") or msg.get("text") or ""))
+                piece = str(msg.get("content") or msg.get("text") or "")
+                if piece:
+                    yield piece
             elif kind == "error":
                 err = str(msg.get("message") or raw)
                 break
@@ -392,6 +404,19 @@ async def octop_turn(
                 break
     if err:
         raise HTTPException(status_code=502, detail=f"专家运行失败: {err[:500]}")
+
+
+async def octop_turn(
+    base: str,
+    token: str,
+    agent_id: str,
+    thread_id: str,
+    text: str,
+    files: list[dict[str, str]] | None = None,
+) -> str:
+    chunks: list[str] = []
+    async for piece in iter_octop_turn(base, token, agent_id, thread_id, text, files):
+        chunks.append(piece)
     return "".join(chunks).strip()
 
 
@@ -462,6 +487,10 @@ async def api_analyze(body: AnalyzeBody) -> dict[str, Any]:
     result["attachments"] = names
     return result
 
+
+from scene2_chat import router as scene2_router
+
+app.include_router(scene2_router)
 
 app.mount(
     "/scenes",

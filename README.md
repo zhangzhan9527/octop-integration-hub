@@ -15,27 +15,25 @@
 | 场景 | 说明 | 状态 |
 |---|---|---|
 | [场景 1：业务系统通过 API 调用企业专家](doc/scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，结果返回业务系统 | 已有 Demo |
-| [场景 2：业务系统集成 AI 对话助手](doc/scenes/02-business-chat-assistant.md) | 业务系统自建聊天 UI，初始化时注入精简业务上下文，员工多轮提问，专家按需获取业务详情 | 文档已定义，Demo 待开发 |
-| [场景 2：业务系统集成 AI 对话助手](doc/scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天界面，绑定固定企业专家；初始化简短业务上下文，支持员工多轮对话 | 设计文档已完成，Demo 待开发 |
+| [场景 2：业务系统集成 AI 对话助手](doc/scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天界面，绑定固定企业专家；初始化简短业务上下文，支持员工多轮对话 | 已有 Demo |
 
 场景按**交互方式**划分，不按 OA、CRM、ERP 等系统名称或人工/事件/定时等任务触发来源划分。同一种场景可以复用于多个业务系统。
 
 ## 当前 Demo
 
-仓库中的假 OA 是场景 1 示例：
+仓库中的假 OA 提供两个示例：
 
 - 入口：http://127.0.0.1:18781/
-- 示例页：http://127.0.0.1:18781/scenes/visitor-bx/
-- 业务后台：app.py
-- Octop 服务账号配置：本地 .env，禁止提交到 Git
+- 场景 1（访客报销）：http://127.0.0.1:18781/scenes/visitor-bx/
+- 场景 2（合同审批 + 嵌入式聊天）：http://127.0.0.1:18781/scenes/contract-approval/
+- 业务后台：`app.py`（场景 1 分析）+ `scene2_chat.py`（场景 2 会话与多轮转发）
+- Octop 服务账号配置：本地 `.env`，禁止提交到 Git
 
 启动方式：安装 requirements.txt 中的依赖，复制 .env.example 为 .env，按需配置 Octop 服务端地址、服务账号、专家 ID，以及可选的本机附件目录 OCTOP_ATTACHMENTS_DIR（发票 PDF 等，不要提交到 Git），然后执行：
 
     python -m uvicorn app:app --host 127.0.0.1 --port 18781
 
-开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-business-chat-assistant.md)定义嵌入式多轮对话、精简上下文初始化和按需获取业务数据的方式。
-
-场景 2 开发人员请先阅读[场景 2 文档](doc/scenes/02-embedded-ai-assistant.md)，明确自建聊天 UI、固定专家、简短上下文初始化、多轮 Thread、按需业务数据和权限边界，再据此实现独立 Demo。文档中的 Octop 协议与身份能力仍需在目标版本验证。
+开发人员请根据交互方式选择场景文档：场景 1 的[开发接入手册](doc/scenes/01-business-api-developer-guide.md)包含业务 API 契约、Octop 调用步骤、附件传递和生产接入要求；场景 2 的[文档](doc/scenes/02-embedded-ai-assistant.md)定义嵌入式多轮对话、精简上下文初始化、按需业务数据和权限边界。场景 2 Demo 对外 API 为 `POST /api/chat/sessions`、 `POST /api/chat/sessions/{id}/messages` 与 `POST /api/chat/sessions/{id}/messages/stream`（SSE 流式）。文档中的 Octop 协议与身份能力仍需在目标版本验证。
 
 ## 公共架构规范
 

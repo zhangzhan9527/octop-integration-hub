@@ -19,8 +19,7 @@
 | 编号 | 场景名称 | 典型交互方式 | 状态 |
 |---|---|---|---|
 | 1 | [业务系统通过 API 调用 Octop 企业专家](scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，业务系统接收结果 | 已有 Demo |
-| 2 | [业务系统集成 AI 对话助手](scenes/02-business-chat-assistant.md) | 业务系统自建聊天 UI，初始化精简业务上下文，员工多轮提问，专家按需获取业务详情 | 文档已定义，Demo 待开发 |
-| 2 | [业务系统集成 AI 对话助手](scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天 UI，固定绑定企业专家；初始化简短业务上下文，员工持续多轮提问 | 设计文档已完成，Demo 待开发 |
+| 2 | [业务系统集成 AI 对话助手](scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天 UI，固定绑定企业专家；初始化简短业务上下文，员工持续多轮提问 | 已有 Demo |
 
 ## 公共架构规范
 
@@ -37,7 +36,7 @@
 
 - [场景 2：业务系统集成 AI 对话助手](scenes/02-embedded-ai-assistant.md)：定义自建聊天 UI、固定专家、短上下文初始化、多轮对话、按需业务数据、Thread 生命周期、安全隔离和 Demo 验收范围。
 
-场景 2 当前是集成设计文档，不代表 Octop 的多轮 Thread、身份委托、静默初始化、消息恢复或取消能力已经验证。开发前应按文档中的能力验证清单，在目标 Octop 版本和部署环境中逐项确认。
+场景 2 Demo 已验证多轮 Thread 与同 Thread 追问；不代表员工身份委托、静默初始化、消息恢复或取消能力已在生产环境验证。开发前应按文档中的能力验证清单，在目标 Octop 版本和部署环境中逐项确认。多账号/多专家路由见[公共架构规范](architecture/multi-account-multi-expert.md)（Demo 中场景 1 用 `OCTOP_AGENT_ID`，场景 2 可单独配置 `OCTOP_CHAT_AGENT_ID`）。
 
 ## 场景边界
 

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>合同审批</title>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top-row">
+        <div class="crumb">
+          <a href="/">首页</a><span>&gt;</span><a href="/">合同管理</a><span>&gt;</span><b>合同审批</b>
+        </div>
+        <div class="toolbar" id="toolbar"></div>
+      </div>
+
+      <div class="title-row">
+        <div class="title-mid">
+          <h1 id="docTitle">加载中…</h1>
+          <div class="stamp" id="statusStamp">审批中</div>
+        </div>
+        <div class="barcode-box">
+          <div class="barcode-no" id="contractId"></div>
+        </div>
+      </div>
+
+      <section class="mod">
+        <div class="mod-hd">合同基本信息</div>
+        <table class="kv" id="infoTable"></table>
+      </section>
+
+      <section class="mod">
+        <div class="mod-hd">审批记录</div>
+        <table class="grid" id="recordTable"></table>
+      </section>
+
+      <p class="demo-note" id="demoNote"></p>
+    </div>
+
+    <aside class="chat-dock" id="chatDock" hidden>
+      <div class="chat-hd">
+        <div>
+          <strong>合同审批助手</strong>
+          <span class="chat-sub" id="chatMode"></span>
+        </div>
+        <button type="button" class="chat-close" id="chatClose" title="关闭">×</button>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" id="chatForm">
+        <textarea id="chatInput" rows="2" placeholder="请输入问题，例如：付款条件有什么风险？"></textarea>
+        <button type="submit" class="primary" id="chatSend">发送</button>
+      </form>
+    </aside>
+
+    <div id="toast" hidden></div>
+    <script src="page.js"></script>
+  </body>
+</html>
