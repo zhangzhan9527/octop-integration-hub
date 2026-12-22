@@ -15,17 +15,28 @@
 
 ## 怎么用
 
-生产代码应走集合里的 **「1. Octop 直连」**：登录 → 按业务功能选专家 ID → 建 Thread →（可选）上传附件 → WebSocket 发送 `user_turn`。
+生产代码应走集合里的 **「1. Octop 直连」**：登录 → 按业务功能选专家 ID → 建 Thread →（可选）上传附件 → WebSocket 发送 `user_turn` → **专家写了文件再用「1.7」下载**。
 
 三个场景共用同一套 Octop 协议，区别只是：
 
 | 场景 | 专家 ID 变量 | 业务系统做什么 |
 |---|---|---|
-| 1 后台分析 | `agent_scene1`（如 `system-oa`） | 组好单据 JSON，一次 Turn，解析结构化结果 |
+| 1 后台分析 | `agent_scene1`（如 `system-oa`） | 一次 Turn；案例 A 解析 JSON；案例 B 从回合取出 `workspace_path`，`GET /api/agents/{id}/workspace/download?path=` 拉回字节，再写入自己的附件库 |
 | 2 嵌入式对话 | `agent_scene2`（如 `oa-riskLegal`） | 同一 `thread_id` 多轮 `user_turn` |
 | 3 AI 录单 | `agent_scene3`（如 `oa-hr`） | 把 Schema + 自然语言发给专家，校验 JSON 后填表 |
 
-**「2. Demo 业务 API」** 调的是本仓库假 OA（`http://127.0.0.1:18781`），浏览器也走这些接口。用来对照 Demo，不要当成 Octop 原生 API。
+取文件的 Octop 接口是：
+
+```http
+GET {octop_base}/api/agents/{agent_id}/workspace/download?path=outbound/C-2024-0088-analysis.html
+Authorization: Bearer {access_token}
+```
+
+`path` 来自提示词约定、回复 JSON 的 `files[].path`，或 WebSocket 里 `send_file_to_user`。不确定时先跑「1.8」列出 `outbound/`。
+
+**不要**把 `http://127.0.0.1:18781/api/artifacts/...` 当成对接地址。那是假 OA 转存之后给页面看的副本，不是 Octop API。
+
+**「2. Demo 业务 API」** 只对照本仓库假 OA 页面，不要抄进生产对接。
 
 先启动 Demo：
 

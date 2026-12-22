@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>客户管理</title>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top-row">
+        <div class="crumb" id="crumb"></div>
+        <div class="toolbar">
+          <button type="button" id="aiBtn" class="primary">执行客户分析</button>
+        </div>
+      </div>
+      <h1>客户管理</h1>
+      <p class="lead">选中一行客户后点击「执行客户分析」。专家生成 HTML 报告后，在本页查看，不进入 Octop。</p>
+
+      <section class="mod">
+        <div class="mod-hd">客户列表 <span id="aiMode"></span></div>
+        <table class="grid" id="listTable"></table>
+      </section>
+
+      <section class="mod" id="detailMod">
+        <div class="mod-hd">客户档案</div>
+        <table class="kv" id="infoTable"></table>
+        <div class="mod-hd sub">近 6 个月销售</div>
+        <table class="grid" id="monthTable"></table>
+        <div class="mod-hd sub">近期订单</div>
+        <table class="grid" id="orderTable"></table>
+      </section>
+
+      <section class="mod ai-mod" id="aiMod" hidden>
+        <div class="mod-hd">智能分析</div>
+        <div class="ai-body" id="aiBody"></div>
+      </section>
+    </div>
+
+    <div class="viewer" id="viewer" hidden>
+      <div class="viewer-bar">
+        <span id="viewerTitle">分析报告</span>
+        <span class="viewer-actions">
+          <a id="viewerOpen" href="#" target="_blank" rel="noopener">新窗口打开</a>
+          <button type="button" id="viewerClose">关闭</button>
+        </span>
+      </div>
+      <iframe id="viewerFrame" sandbox="allow-scripts" title="客户分析报告"></iframe>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+    <script src="page.js"></script>
+  </body>
+</html>

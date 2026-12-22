@@ -2,7 +2,7 @@
   "info": {
     "name": "Octop 企业专家接入（业务系统）",
     "_postman_id": "a7c3e2d1-4b90-4f11-8c22-octop-hub-demo",
-    "description": "给业务系统开发人员：后台如何调用 Octop 企业专家。\n\n**先填集合变量（不选 Environment 也能跑）**\n导入后点集合名 → **Variables**，至少填：\n- `octop_base`（已预填实验室地址）\n- `octop_username` / `octop_password`（Octop 服务账号，不是员工登录）\n登录成功后 `octop_token` 会自动写回本集合。\n\n**原则**\n- 浏览器只访问业务系统自己的 API。Octop 凭证、专家 ID、Thread 都在服务端。\n- 三个场景共用同一套 Octop 协议：`login` → `threads?rebind=false` →（可选）`upload` → WebSocket `user_turn`。\n- 场景差异在业务系统如何组织提示词、是否多轮、结果如何进业务流程，不在 Octop 另开一套协议。\n\n**建议执行顺序**\n1. 集合 Variables 填账号。\n2. 跑「1.1 登录」。\n3. 按场景跑对应「创建 Thread」，再把「1.6」里的报文发到 WebSocket。\n4. 「2. Demo 业务 API」需要本机 `uvicorn` 已在 18781 启动，用来对照假 OA。\n\n协议细节随 Octop 版本可能变化，联调以目标环境为准。Demo 的 `hitl_policy.allow_all` 和 URL 上的 token 不要直接用于生产。",
+    "description": "给业务系统开发人员：后台如何调用 Octop 企业专家。\n\n**先填集合变量（不选 Environment 也能跑）**\n导入后点集合名 → **Variables**，至少填：\n- `octop_base`（已预填实验室地址）\n- `octop_username` / `octop_password`（Octop 服务账号，不是员工登录）\n登录成功后 `octop_token` 会自动写回本集合。\n\n**原则**\n- 浏览器只访问业务系统自己的 API。Octop 凭证、专家 ID、Thread 都在服务端。\n- 三个场景共用同一套 Octop 协议：`login` → `threads?rebind=false` →（可选）`upload` → WebSocket `user_turn` → **需要文件时再 `GET workspace/download`**。\n- 专家产出的 HTML/Markdown 在工作区路径上（如 `outbound/xxx.html`）。业务后台用本集合「1.7」把字节拉回自己的附件库，再给员工本系统查看地址。不要把 Octop 下载 URL 或 Token 交给浏览器。\n- 假 OA 的 `http://127.0.0.1:18781/api/artifacts/...` 只是 Demo 转存后的页面地址，不是 Octop API，不要当对接契约。\n\n**建议执行顺序**\n1. 集合 Variables 填账号。\n2. 跑「1.1 登录」。\n3. 按场景跑对应「创建 Thread」，再把「1.6 / 1.6c」报文发到 WebSocket。\n4. 专家写了文件：从 WS/`files[]` 取出 `workspace_path`，跑「1.7 下载」。\n5. 「2. Demo 业务 API」只对照假 OA 页面，不是 Octop 原生接口。\n\n协议细节随 Octop 版本可能变化，联调以目标环境为准。Demo 的 `hitl_policy.allow_all` 和 URL 上的 token 不要直接用于生产。",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -16,7 +16,7 @@
     { "key": "octop_agent_id", "value": "system-oa", "type": "string" },
     { "key": "octop_token", "value": "", "type": "secret" },
     { "key": "thread_id", "value": "", "type": "string" },
-    { "key": "workspace_path", "value": "", "type": "string" },
+    { "key": "workspace_path", "value": "outbound/C-2024-0088-analysis.html", "type": "string" },
     { "key": "demo_base", "value": "http://127.0.0.1:18781", "type": "string" },
     { "key": "demo_user", "value": "liwei", "type": "string" },
     { "key": "conversation_id", "value": "", "type": "string" },
@@ -29,7 +29,7 @@
   "item": [
     {
       "name": "1. Octop 直连（业务后台调专家）",
-      "description": "正式系统应在自己的 BFF/后台实现这条链。账号是服务账号，不是员工 Octop 登录。\n\n选专家：场景 1 → `{{agent_scene1}}`；场景 2 → `{{agent_scene2}}`；场景 3 → `{{agent_scene3}}`。同一 Octop 用户可以调用多个专家。",
+      "description": "正式系统应在自己的 BFF/后台实现这条链。账号是服务账号，不是员工 Octop 登录。\n\n选专家：场景 1 → `{{agent_scene1}}`；场景 2 → `{{agent_scene2}}`；场景 3 → `{{agent_scene3}}`。同一 Octop 用户可以调用多个专家。\n\n取专家生成的文件：WebSocket 回合结束后，用「1.7」`GET /api/agents/{id}/workspace/download?path=` 下载。路径来自提示词约定、JSON `files[].path`，或 `send_file_to_user` 事件。",
       "item": [
         {
           "name": "1.1 登录取 Token",
@@ -226,7 +226,7 @@
             "method": "GET",
             "header": [],
             "url": "{{octop_ws_base}}/api/agents/{{octop_agent_id}}/chat/ws?token={{octop_token}}",
-            "description": "Postman：New → WebSocket Request，URL 用本请求地址，Connect 后发送下面 JSON 文本帧。收到 `type=done` 表示本轮结束，`error` 表示失败。累积 `token`/`assistant` 文本再解析 JSON。\n\n当前环境 `octop_agent_id` / `thread_id` 以你最后一次「创建 Thread」为准。\n\n---\n\n**报文骨架（无附件）**\n\n```json\n{\n  \"type\": \"user_turn\",\n  \"text\": \"<任务说明>\",\n  \"thread_id\": \"{{thread_id}}\",\n  \"hitl_policy\": { \"mode\": \"allow_all\" },\n  \"messages\": [{ \"role\": \"user\", \"content\": \"<与 text 相同>\" }]\n}\n```\n\n`allow_all` 仅 Demo。生产按风险配置 HITL。\n\n---\n\n**场景 1 示例 text（system-oa，只要 JSON）**\n\n```\n你是企业内部单据审核助手。只输出一个 JSON 对象，字段必须是：\n{\"summary\":\"一段中文摘要\",\"risks\":[\"风险1\"],\"suggestion\":\"pass 或 review 或 reject\",\"reason\":\"判断理由\"}\n单据：\n{\"bill_no\":\"SMCBX2026100014\",\"applicant\":\"谭林\",\"total\":13.0}\n```\n\n---\n\n**场景 2 示例 text（oa-riskLegal，同一 Thread 多轮）**\n\n首轮（业务系统初始化，不是员工提问）：\n```\n【业务系统初始化上下文】业务场景：合同审批。当前单据：HT-2026-0088。请用一两句话确认已理解，等待员工提问。\n```\n\n员工追问：\n```\n付款条件是什么？\n```\n\n---\n\n**场景 3 示例 text（oa-hr，只要 JSON 字段）**\n\n```\n你是 OA 请假录单转换器。只输出 JSON：form_type, schema_version, fields, missing_fields, clarification_questions, notes。\nform_type=leave_request，schema_version=1.0。\nstart_at/end_at 用 YYYY-MM-DD HH:MM。\n「上午」→ 当天 09:00-12:30；「下午半天」→ 当天 14:15-18:15。\n当前日期：2026-12-21 时区 Asia/Shanghai\n员工描述：明天请上午年假，家里有事\n```"
+            "description": "Postman：New → WebSocket Request，URL 用本请求地址，Connect 后发送下面 JSON 文本帧。收到 `type=done` 表示本轮结束，`error` 表示失败。累积 `token`/`assistant` 文本再解析 JSON。\n\n专家若写出文件：记下帧里的 `workspace_path` / `path` / JSON `files[]`，然后用「1.7」下载，不要去调 Demo 的 `/api/artifacts`。\n\n当前环境 `octop_agent_id` / `thread_id` 以你最后一次「创建 Thread」为准。\n\n---\n\n**报文骨架（无附件）**\n\n```json\n{\n  \"type\": \"user_turn\",\n  \"text\": \"<任务说明>\",\n  \"thread_id\": \"{{thread_id}}\",\n  \"hitl_policy\": { \"mode\": \"allow_all\" },\n  \"messages\": [{ \"role\": \"user\", \"content\": \"<与 text 相同>\" }]\n}\n```\n\n`allow_all` 仅 Demo。生产按风险配置 HITL。\n\n---\n\n**场景 1 示例 text（system-oa，只要 JSON）**\n\n```\n你是企业内部单据审核助手。只输出一个 JSON 对象，字段必须是：\n{\"summary\":\"一段中文摘要\",\"risks\":[\"风险1\"],\"suggestion\":\"pass 或 review 或 reject\",\"reason\":\"判断理由\"}\n单据：\n{\"bill_no\":\"SMCBX2026100014\",\"applicant\":\"谭林\",\"total\":13.0}\n```\n\n---\n\n**场景 2 示例 text（oa-riskLegal，同一 Thread 多轮）**\n\n首轮（业务系统初始化，不是员工提问）：\n```\n【业务系统初始化上下文】业务场景：合同审批。当前单据：HT-2026-0088。请用一两句话确认已理解，等待员工提问。\n```\n\n员工追问：\n```\n付款条件是什么？\n```\n\n---\n\n**场景 3 示例 text（oa-hr，只要 JSON 字段）**\n\n```\n你是 OA 请假录单转换器。只输出 JSON：form_type, schema_version, fields, missing_fields, clarification_questions, notes。\nform_type=leave_request，schema_version=1.0。\nstart_at/end_at 用 YYYY-MM-DD HH:MM。\n「上午」→ 当天 09:00-12:30；「下午半天」→ 当天 14:15-18:15。\n当前日期：2026-12-21 时区 Asia/Shanghai\n员工描述：明天请上午年假，家里有事\n```"
           }
         },
         {
@@ -242,12 +242,77 @@
             "url": "{{octop_base}}/api/agents/{{octop_agent_id}}/chat/ws",
             "description": "这是 **WebSocket 文本帧内容**，不是 REST。复制 Body 到 1.6 的 WebSocket 发送框。\n\n有附件时 `messages[0].content` 改为数组：先 `{ \"type\": \"text\", \"text\": \"...\" }`，再 file/image 块（`workspace_path` 来自 1.5）。"
           }
+        },
+        {
+          "name": "1.6c user_turn 模板 · 场景1 要 HTML 文件（复制，不要当 HTTP 发出）",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"user_turn\",\n  \"text\": \"你是企业内部客户经营分析助手。1) 把自包含 HTML 报告写到工作区 outbound/C-2024-0088-analysis.html（内联 CSS，不要外链）。2) 写完必须 send_file_to_user，file_path 用刚才的相对路径。3) 只再输出 JSON：{\\\"summary\\\":\\\"\\\",\\\"risks\\\":[],\\\"suggestion\\\":\\\"pass 或 review 或 reject\\\",\\\"reason\\\":\\\"\\\",\\\"files\\\":[{\\\"path\\\":\\\"outbound/C-2024-0088-analysis.html\\\",\\\"filename\\\":\\\"C-2024-0088-analysis.html\\\",\\\"title\\\":\\\"客户分析报告\\\"}]}。客户：绍兴中科通信设备有限公司 C-2024-0088，年目标 4800000，YTD 3120000。\",\n  \"thread_id\": \"{{thread_id}}\",\n  \"hitl_policy\": { \"mode\": \"allow_all\" },\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"你是企业内部客户经营分析助手。1) 把自包含 HTML 报告写到工作区 outbound/C-2024-0088-analysis.html（内联 CSS，不要外链）。2) 写完必须 send_file_to_user，file_path 用刚才的相对路径。3) 只再输出 JSON：{\\\"summary\\\":\\\"\\\",\\\"risks\\\":[],\\\"suggestion\\\":\\\"pass 或 review 或 reject\\\",\\\"reason\\\":\\\"\\\",\\\"files\\\":[{\\\"path\\\":\\\"outbound/C-2024-0088-analysis.html\\\",\\\"filename\\\":\\\"C-2024-0088-analysis.html\\\",\\\"title\\\":\\\"客户分析报告\\\"}]}。客户：绍兴中科通信设备有限公司 C-2024-0088，年目标 4800000，YTD 3120000。\"\n    }\n  ]\n}"
+            },
+            "url": "{{octop_base}}/api/agents/{{agent_scene1}}/chat/ws",
+            "description": "场景 1 案例 B：专家除 JSON 外还要写出 HTML。这是 WebSocket 帧，复制到 1.6 发送。\n\n回合结束后：\n1. 从回复 JSON `files[].path` 或 `send_file_to_user` 取工作区路径（本例约定 `outbound/C-2024-0088-analysis.html`）。\n2. 把该路径写入集合变量 `workspace_path`。\n3. 发「1.7」下载文件字节。\n4. 业务系统自己存附件库，自己发查看 URL 给员工。Octop 没有 `http://127.0.0.1:18781/api/artifacts/...` 这种接口。"
+          }
+        },
+        {
+          "name": "1.7 下载专家文件 GET workspace/download",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let p = pm.variables.get('workspace_path');",
+                  "if (!p) {",
+                  "  p = 'outbound/C-2024-0088-analysis.html';",
+                  "  pm.collectionVariables.set('workspace_path', p);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{octop_token}}" }],
+            "url": {
+              "raw": "{{octop_base}}/api/agents/{{agent_scene1}}/workspace/download?path={{workspace_path}}",
+              "host": ["{{octop_base}}"],
+              "path": ["api", "agents", "{{agent_scene1}}", "workspace", "download"],
+              "query": [
+                {
+                  "key": "path",
+                  "value": "{{workspace_path}}",
+                  "description": "专家工作区相对路径。来自 user_turn 约定、JSON files[].path，或 send_file_to_user。"
+                }
+              ]
+            },
+            "description": "**业务系统取专家产出文件的 Octop API。**\n\n```\nGET {octop_base}/api/agents/{agent_id}/workspace/download?path={workspace_path}\nAuthorization: Bearer {access_token}\n```\n\n- 先 1.1 登录、1.2 建 Thread、1.6/1.6c 跑完一轮。\n- `path` 填工作区相对路径，例如 `outbound/C-2024-0088-analysis.html`。可先跑「1.8」列出 `outbound/`。\n- 响应是文件字节（HTML/Markdown/…），不是 JSON，也不是 Demo 的 `view_url`。\n- 后台把字节写入自己的对象存储/附件表，再给员工业务系统自己的查看地址。\n- 不要把本 URL 或 Token 暴露给浏览器；员工不登录 Octop。"
+          }
+        },
+        {
+          "name": "1.8 列出工作区目录 GET workspace/tree",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{octop_token}}" }],
+            "url": {
+              "raw": "{{octop_base}}/api/agents/{{agent_scene1}}/workspace/tree?path=outbound",
+              "host": ["{{octop_base}}"],
+              "path": ["api", "agents", "{{agent_scene1}}", "workspace", "tree"],
+              "query": [
+                { "key": "path", "value": "outbound", "description": "要列出的工作区目录。专家写出的报告常在 outbound/" }
+              ]
+            },
+            "description": "可选。回合结束后不确定路径时，先列出 `outbound/`，把条目的 `path` 填进 `workspace_path`，再跑 1.7。专家必须已在运行。这是 Octop 工作区接口，不是 Demo `/api/artifacts`。"
+          }
         }
       ]
     },
     {
       "name": "2. Demo 业务 API（假 OA，不是 Octop 原生）",
-      "description": "本仓库 `http://127.0.0.1:18781` 提供给页面的接口。正式 OA 应自己做这一层，再按「1. Octop 直连」调专家。",
+      "description": "本仓库假 OA 给浏览器的封装，**不是 Octop 原生 API**。取专家文件请用「1.7 GET workspace/download」，不要对接这里的 `/api/artifacts` 或 18781 地址。",
       "item": [
         {
           "name": "2.0 GET /api/status",
@@ -259,7 +324,7 @@
           }
         },
         {
-          "name": "场景1 · POST /api/analyze",
+          "name": "场景1 案例A · POST 访客报销分析",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -268,7 +333,7 @@
               "raw": "{\n  \"scene\": \"visitor-bx\",\n  \"document\": {\n    \"bill_no\": \"SMCBX2026100014\",\n    \"title\": \"访客报销\",\n    \"applicant\": \"谭林\",\n    \"company\": \"深圳市芯智云信息技术有限公司\",\n    \"total\": 13.0,\n    \"lines\": [\n      {\n        \"date\": \"2026-10-22\",\n        \"item\": \"交际费用-其他\",\n        \"amount\": 11.0,\n        \"invoice\": \"无\"\n      }\n    ]\n  }\n}"
             },
             "url": "{{demo_base}}/api/analyze",
-            "description": "业务系统组织单据后一次调用。检查 `source=octop` 且 `parse_ok=true`，不要只看 HTTP 200。后台会登录 Octop、新 Thread、调 `system-oa`。"
+            "description": "假 OA 自己的封装，用来对照页面。正式对接请看「1. Octop 直连」。检查 `source=octop` 且 `parse_ok=true`，不要只看 HTTP 200。"
           }
         },
         {

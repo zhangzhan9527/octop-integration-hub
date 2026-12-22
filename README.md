@@ -8,7 +8,7 @@
 
 1. **先选场景**：阅读 [场景目录](doc/README.md)，根据员工与 AI 的交互方式、结果交付位置，选择匹配的接入方式。
 2. **再看接入说明**：进入对应场景文档，了解适用条件、双方职责、调用链、数据约定和边界。
-3. **运行 Demo**：当前仓库提供场景 1 的访客报销示例，可用于理解业务系统后台如何调用 Octop 企业专家。
+3. **运行 Demo**：当前仓库提供三个场景的假 OA。场景 1 有两个案例（访客报销返回结构化结果；客户分析在同一调用链上多返回一份可查看的 HTML 附件）。
 
 ## 当前场景
 
@@ -22,13 +22,15 @@
 
 ## 当前 Demo
 
-仓库中的假 OA 提供三个示例：
+仓库中的假 OA 提供三个场景；场景 1 含两个案例，差别只在结果是否带文件：
 
 - 入口：http://127.0.0.1:18781/
-- 场景 1（访客报销）：http://127.0.0.1:18781/scenes/visitor-bx/
+- 场景 1（后台一次调用专家，员工不进 Octop）
+  - 案例 A 访客报销（结构化 JSON）：http://127.0.0.1:18781/scenes/visitor-bx/
+  - 案例 B 客户分析（同样一次调用，多一份 HTML 附件，系统内查看）：http://127.0.0.1:18781/scenes/customer-analysis/
 - 场景 2（合同审批 + 嵌入式聊天）：http://127.0.0.1:18781/scenes/contract-approval/
 - 场景 3（请假申请 + AI 快速录单）：http://127.0.0.1:18781/scenes/leave-request/
-- 业务后台：`app.py`（场景 1 分析）+ `scene2_chat.py`（场景 2 会话）+ `scene3_form.py`（场景 3 录单）
+- 业务后台：`app.py`（场景 1 案例 A）+ `scene1_customer.py`（场景 1 案例 B）+ `scene2_chat.py`（场景 2）+ `scene3_form.py`（场景 3）
 - Octop 服务账号配置：本地 `.env`，禁止提交到 Git
 
 启动方式：安装 requirements.txt 中的依赖，复制 `.env.example` 为 `.env`，配置 Octop 地址与同一服务账号密码；场景 1 用 `OCTOP_AGENT_ID`（如 `system-oa`），场景 2 合同聊天用 `OCTOP_CHAT_AGENT_ID`（联调默认 `oa-riskLegal`，[8088 上的法务风险专家](https://copilot.superic.com:8088/chat/oa-riskLegal)），场景 3 请假录单用 `OCTOP_FORM_AGENT_ID`（联调默认 `oa-hr`，[8088 上的人事专家](https://copilot.superic.com:8088/chat/oa-hr)）；可选 `OCTOP_ATTACHMENTS_DIR`。然后执行：

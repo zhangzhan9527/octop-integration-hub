@@ -18,7 +18,7 @@
 
 | 编号 | 场景名称 | 典型交互方式 | 状态 |
 |---|---|---|---|
-| 1 | [业务系统通过 API 调用 Octop 企业专家](scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，业务系统接收结果 | 已有 Demo |
+| 1 | [业务系统通过 API 调用 Octop 企业专家](scenes/01-business-api.md) | 业务系统后台组织任务并调用指定专家，业务系统接收结果（可为 JSON，也可再带 HTML/Markdown 附件） | 已有 Demo：访客报销、客户分析 |
 | 2 | [业务系统集成 AI 对话助手](scenes/02-embedded-ai-assistant.md) | 业务系统自建聊天 UI，固定绑定企业专家；初始化简短业务上下文，员工持续多轮提问 | 已有 Demo |
 | 3 | [业务系统 AI 快速录单](scenes/03-ai-form-filling.md) | 员工自然语言描述业务，专家返回结构化字段，业务系统校验并填充原生表单 | 已有 Demo |
 
@@ -29,7 +29,7 @@
 ## 场景 1 开发文档
 
 - [场景 1：业务系统通过 API 调用 Octop 企业专家](scenes/01-business-api.md)：理解适用边界、角色职责和安全原则。
-- [场景 1 开发接入手册](scenes/01-business-api-developer-guide.md)：面向开发人员，提供 Demo 业务 API、Octop 调用链、JSON 契约、附件处理、错误处理、异步任务和生产检查清单。
+- [场景 1 开发接入手册](scenes/01-business-api-developer-guide.md)：面向开发人员，提供 Demo 业务 API、Octop 调用链、JSON 契约、附件处理、错误处理、异步任务和生产检查清单。场景 1 两个案例：访客报销 `/scenes/visitor-bx/`（结构化结果）；客户分析 `/scenes/customer-analysis/`（同一调用链，多转存一份 HTML 供系统内查看）。
 
 开发人员应以开发接入手册中的接口契约为起点，不需要先阅读 Demo 源码。Demo 代码用于验证和排查，不替代接口文档。可导入仓库 [postman/](../postman/README.md) 用 Postman 走通登录、建 Thread 和三个场景的对照请求。
 

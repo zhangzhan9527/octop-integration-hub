@@ -70,9 +70,10 @@ pip install -r requirements.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 18781
 ```
 
-演示页面：
+演示页面（场景 1 两个案例都在首页「场景 1」下面）：
 - 首页：`http://127.0.0.1:18781/`
-- 访客报销：`http://127.0.0.1:18781/scenes/visitor-bx/`
+- 场景 1 案例 A 访客报销：`http://127.0.0.1:18781/scenes/visitor-bx/`
+- 场景 1 案例 B 客户分析（多一份 HTML 附件）：`http://127.0.0.1:18781/scenes/customer-analysis/`
 
 未配置 Octop 地址、账号或专家 ID 时，Demo 会走本地模拟逻辑；页面显示模拟结果不代表 Octop 调用成功。
 
@@ -196,6 +197,32 @@ Content-Type: application/json
 
 如果专家回复无法解析为 JSON，Demo 仍可能返回 HTTP 成功，但 `parse_ok=false`、`suggestion=review`。业务系统不能只根据 HTTP 200 判断分析成功，必须检查 `source` 和 `parse_ok`，并对字段做 Schema 校验。
 
+### 3.5 场景 1 案例 B：专家产出 HTML 后如何取文件
+
+与 3.2 的访客报销是**同一个场景**：业务后台一次调用专家，员工不进 Octop。差别只是专家除 JSON 外还会把 HTML（或 Markdown）写到工作区。**取文件用的是 Octop 接口，不是 Demo 的 `/api/artifacts`。**
+
+业务后台应：
+
+1. 在 `user_turn` 里约定输出路径，并要求 `send_file_to_user`；同时让 JSON 带上 `files[].path`。
+2. 回合结束后收集工作区相对路径，例如 `outbound/C-2024-0088-analysis.html`。
+3. 用服务账号 Token 下载字节：
+
+```http
+GET {OCTOP_BASE_URL}/api/agents/{agent_id}/workspace/download?path=outbound/C-2024-0088-analysis.html
+Authorization: Bearer <access_token>
+```
+
+响应体就是文件内容。路径不确定时可先：
+
+```http
+GET {OCTOP_BASE_URL}/api/agents/{agent_id}/workspace/tree?path=outbound
+Authorization: Bearer <access_token>
+```
+
+4. 把字节写入**业务系统自己的**附件库，再给员工业务系统自己的查看地址。不要把 Octop 的 `workspace/download` 或 Token 交给浏览器。
+
+本仓库假 OA 在完成第 4 步之后，页面上会出现 `/api/artifacts/{id}/....html`。那是 Demo 自己的转存地址，**不是 Octop API，不要写进生产对接契约**。Postman 请用集合「1.7 / 1.8」。
+
 ### 3.4 错误响应
 
 Demo 使用 FastAPI 的 HTTP 错误响应。常见情况：
@@ -218,7 +245,8 @@ Demo 当前把部分 Octop 错误信息放入响应 detail，仅适合本地联�
 | 2 | `POST /api/agents/{agent_id}/threads?rebind=false` | 为本次任务创建新 Thread |
 | 3 | `POST /api/agents/{agent_id}/upload` | 有附件时上传文件，取得工作区文件引用 |
 | 4 | `WS(S) /api/agents/{agent_id}/chat/ws?token=...` | 发送 `user_turn`，接收专家执行消息 |
-| 5 | 接收 `done` / `error` | 判断本轮结束或执行错误，提取文本结果 |
+| 5 | 接收 `done` / `error` | 判断本轮结束或执行错误，提取文本；同时收集 `workspace_path` |
+| 6 | `GET /api/agents/{agent_id}/workspace/download?path=...` | 专家写了 HTML/Markdown 时，按工作区路径下载文件字节 |
 
 ### 4.1 登录
 
@@ -310,6 +338,23 @@ HTTP 使用 HTTPS 时采用 WSS；HTTP 时采用 WS。Demo 发送的核心消息
 Demo 通过接收 WebSocket 消息累积文本，遇到 `done` 结束；遇到 `error` 视为执行失败。消息类型和附件内容结构属于需要按 Octop 目标版本联调确认的协议细节。
 
 **安全提醒：** 当前 Demo 把 Token 放在 WebSocket URL 查询参数中，并使用 `allow_all`，且关闭 TLS 证书验证。这些是 Demo 当前实现，不应直接复制为生产安全配置。生产环境必须验证 TLS 证书；应避免 Token 出现在代理访问日志、错误日志和链路追踪中；HITL 策略应按任务风险配置，不应默认放开全部工具确认。
+
+### 4.5 下载专家写出的文件
+
+Octop 不返回给浏览器点的公开 URL。专家把 HTML/Markdown 写在工作区后，业务后台用同一服务账号下载：
+
+```http
+GET {OCTOP_BASE_URL}/api/agents/{agent_id}/workspace/download?path={workspace_path}
+Authorization: Bearer <access_token>
+```
+
+`workspace_path` 来源（按实际回合取第一个有效值）：
+
+- 提示词里约定的路径，例如 `outbound/{业务单号}-analysis.html`
+- 专家 JSON 里的 `files[].path`
+- WebSocket 帧中 `send_file_to_user` / `type=file` 的 `workspace_path`、`path`、`file_path`
+
+路径不明时可先 `GET /api/agents/{agent_id}/workspace/tree?path=outbound`。Postman 对应「1.7」「1.8」，基址是 `{{octop_base}}`（例如实验室 `https://copilot.superic.com:8088`），不是 `http://127.0.0.1:18781`。
 
 ## 5. 附件接入说明
 
@@ -467,10 +512,10 @@ OA 创建任务
 
 | 文件 | 用途 |
 |---|---|
-| `app.py` | Demo 后台接口、Octop 登录、Thread 创建、附件上传、WebSocket 调用和结果解析 |
-| `scenes/visitor-bx/index.html` | 访客报销页面结构 |
-| `scenes/visitor-bx/page.js` | 示例单据数据、调用 Demo 后台和展示结果 |
-| `scenes/visitor-bx/page.css` | 示例页面样式 |
+| `app.py` | Demo 后台接口、Octop 登录、Thread 创建、附件上传、WebSocket 调用和结果解析（场景 1 案例 A） |
+| `scene1_customer.py` | 场景 1 案例 B：客户分析、转存 HTML、`view_url` |
+| `scenes/visitor-bx/` | 场景 1 案例 A 访客报销页 |
+| `scenes/customer-analysis/` | 场景 1 案例 B 客户分析页 |
 | `.env.example` | Demo 环境变量模板 |
 | `requirements.txt` | Python 依赖 |
 

@@ -34,6 +34,7 @@
       table { width: 100%; border-collapse: collapse; border: 1px solid #bfbfbf; }
       th, td { border: 1px solid #bfbfbf; padding: 6px 8px; }
       th { background: #f2f2f2; font-weight: 600; text-align: left; }
+      td.scene { vertical-align: middle; width: 160px; font-weight: 600; }
       a { color: #1a66c0; }
       .muted { color: #888; }
     </style>
@@ -52,18 +53,22 @@
         </thead>
         <tbody>
           <tr>
-            <td>场景 1 · 访客报销</td>
-            <td>无聊天 · 一次分析 · SMCBX2026100014</td>
+            <td class="scene" rowspan="2">场景 1<br />API 调用专家</td>
+            <td>案例 A · 访客报销：一次分析，返回结构化结果</td>
             <td><a href="/scenes/visitor-bx/">打开单据</a></td>
           </tr>
           <tr>
-            <td>场景 2 · 合同审批</td>
-            <td>嵌入式助手 · 多轮对话 · HT-2026-0088</td>
+            <td>案例 B · 客户分析：同样一次调用，多返回 HTML 附件，系统内查看</td>
+            <td><a href="/scenes/customer-analysis/">打开客户</a></td>
+          </tr>
+          <tr>
+            <td class="scene">场景 2<br />嵌入式助手</td>
+            <td>合同审批 · 多轮对话 · HT-2026-0088</td>
             <td><a href="/scenes/contract-approval/">打开单据</a></td>
           </tr>
           <tr>
-            <td>场景 3 · 请假申请</td>
-            <td>AI 快速录单 · 自然语言填表 · 模拟提交</td>
+            <td class="scene">场景 3<br />AI 快速录单</td>
+            <td>请假申请 · 自然语言填表 · 模拟提交</td>
             <td><a href="/scenes/leave-request/">打开表单</a></td>
           </tr>
         </tbody>

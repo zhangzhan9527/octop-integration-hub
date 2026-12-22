@@ -8,6 +8,7 @@ import re
 import ssl
 from pathlib import Path
 from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
 
@@ -359,6 +360,75 @@ def _user_turn_payload(
     }
 
 
+_REPORT_EXTS = {".html", ".htm", ".md"}
+
+
+@dataclass
+class TurnOutcome:
+    text: str
+    files: list[dict[str, str]] = field(default_factory=list)
+
+
+def _ws_text_piece(msg: dict[str, Any]) -> str:
+    content = msg.get("content") if "content" in msg else msg.get("text")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            kind = str(block.get("type") or "text")
+            if kind in {"text", "token", ""}:
+                piece = block.get("text") or block.get("content")
+                if isinstance(piece, str) and piece:
+                    parts.append(piece)
+        return "".join(parts)
+    return ""
+
+
+def _collect_file_refs(obj: Any, acc: list[dict[str, str]]) -> None:
+    if isinstance(obj, dict):
+        name = str(obj.get("name") or obj.get("tool") or "")
+        kind = str(obj.get("type") or "")
+        raw_path = obj.get("workspace_path") or obj.get("path") or obj.get("file_path")
+        if isinstance(raw_path, str) and raw_path.strip():
+            path = raw_path.strip().replace("\\", "/")
+            leaf = path.rsplit("/", 1)[-1]
+            ext = Path(leaf).suffix.lower()
+            inbound = "/inbound/" in f"/{path.lower()}/" or path.lower().startswith(
+                "inbound/"
+            )
+            if not inbound and (
+                ext in _REPORT_EXTS or kind == "file" or "send_file" in name.lower()
+            ):
+                if ext in _REPORT_EXTS or kind == "file":
+                    acc.append(
+                        {
+                            "workspace_path": path,
+                            "filename": str(obj.get("filename") or leaf),
+                            "media_type": str(obj.get("media_type") or ""),
+                        }
+                    )
+        for value in obj.values():
+            _collect_file_refs(value, acc)
+    elif isinstance(obj, list):
+        for item in obj:
+            _collect_file_refs(item, acc)
+
+
+def _dedupe_files(items: list[dict[str, str]]) -> list[dict[str, str]]:
+    seen: set[str] = set()
+    out: list[dict[str, str]] = []
+    for item in items:
+        key = item.get("workspace_path") or ""
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+    return out
+
+
 async def iter_octop_turn(
     base: str,
     token: str,
@@ -367,12 +437,27 @@ async def iter_octop_turn(
     text: str,
     files: list[dict[str, str]] | None = None,
 ) -> AsyncIterator[str]:
+    outcome = await run_octop_turn(base, token, agent_id, thread_id, text, files)
+    if outcome.text:
+        yield outcome.text
+
+
+async def run_octop_turn(
+    base: str,
+    token: str,
+    agent_id: str,
+    thread_id: str,
+    text: str,
+    files: list[dict[str, str]] | None = None,
+) -> TurnOutcome:
     parsed = urlparse(base)
     scheme = "wss" if parsed.scheme == "https" else "ws"
     ws_url = f"{scheme}://{parsed.netloc}/api/agents/{agent_id}/chat/ws?token={token}"
     ssl_ctx = ssl._create_unverified_context() if scheme == "wss" else None
     payload = _user_turn_payload(thread_id, text, files)
     err: str | None = None
+    chunks: list[str] = []
+    found: list[dict[str, str]] = []
     async with websockets.connect(
         ws_url,
         ssl=ssl_ctx,
@@ -388,15 +473,18 @@ async def iter_octop_turn(
                 msg = json.loads(raw)
             except json.JSONDecodeError:
                 continue
+            if not isinstance(msg, dict):
+                continue
+            _collect_file_refs(msg, found)
             kind = str(msg.get("type") or "")
             if kind == "token":
                 piece = str(msg.get("content") or "")
                 if piece:
-                    yield piece
+                    chunks.append(piece)
             elif kind in {"assistant", "text", "message"}:
-                piece = str(msg.get("content") or msg.get("text") or "")
+                piece = _ws_text_piece(msg)
                 if piece:
-                    yield piece
+                    chunks.append(piece)
             elif kind == "error":
                 err = str(msg.get("message") or raw)
                 break
@@ -404,6 +492,25 @@ async def iter_octop_turn(
                 break
     if err:
         raise HTTPException(status_code=502, detail=f"专家运行失败: {err[:500]}")
+    return TurnOutcome(text="".join(chunks).strip(), files=_dedupe_files(found))
+
+
+async def octop_download(
+    base: str, token: str, agent_id: str, workspace_path: str
+) -> bytes:
+    async with _http() as client:
+        r = await client.get(
+            f"{base}/api/agents/{agent_id}/workspace/download",
+            headers={"Authorization": f"Bearer {token}"},
+            params={"path": workspace_path},
+            timeout=60.0,
+        )
+    if r.status_code >= 400:
+        raise HTTPException(
+            status_code=502,
+            detail=f"下载专家文件失败 HTTP {r.status_code}: {r.text[:400]}",
+        )
+    return r.content
 
 
 async def octop_turn(
@@ -414,10 +521,7 @@ async def octop_turn(
     text: str,
     files: list[dict[str, str]] | None = None,
 ) -> str:
-    chunks: list[str] = []
-    async for piece in iter_octop_turn(base, token, agent_id, thread_id, text, files):
-        chunks.append(piece)
-    return "".join(chunks).strip()
+    return (await run_octop_turn(base, token, agent_id, thread_id, text, files)).text
 
 
 @app.get("/")
@@ -493,9 +597,11 @@ async def api_analyze(body: AnalyzeBody) -> dict[str, Any]:
     return result
 
 
+from scene1_customer import router as scene1_customer_router
 from scene2_chat import router as scene2_router
 from scene3_form import router as scene3_router
 
+app.include_router(scene1_customer_router)
 app.include_router(scene2_router)
 app.include_router(scene3_router)
 

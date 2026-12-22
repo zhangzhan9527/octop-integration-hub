@@ -22,7 +22,7 @@ flowchart TD
     D --> E["调用指定 Octop 企业专家"]
     E --> F["Octop 创建或关联 Thread"]
     F --> G["发送 Turn，专家执行分析"]
-    G --> H["返回分析结果"]
+    G --> H["返回 JSON 结果，必要时再带 HTML/Markdown 文件"]
     H --> I["业务系统校验结果和结构"]
     I --> J["展示 / 保存 / 后续业务处理"]
     J --> K["必要时由员工确认"]
@@ -126,7 +126,7 @@ flowchart TD
 - 作为后续流程的参考数据或任务输入。
 - 通过业务系统已有的通知机制发送给相关人员。
 
-当前 Demo 只在原页面展示分析结果，尚未实现写回真实业务库或审批流程节点。
+当前 Demo 有两个案例，都属于本场景：访客报销在原页展示结构化 JSON；客户分析在同样一次调用后再转存专家写出的 HTML，由业务系统提供查看地址。尚未实现写回真实业务库或审批流程节点。
 
 当前 Demo 采用业务系统后台等待并获取专家结果的方式。若未来采用 Octop 主动回调业务系统，也仍属于本场景的 API 集成模式，但需另行设计回调鉴权、重试、幂等和结果关联机制。
 
@@ -157,6 +157,13 @@ flowchart TD
 
 ## 5. 当前 Demo 已验证的调用链
 
+场景 1 在仓库里有两个案例，调用链相同，差别只在结果是否带文件：
+
+| 案例 | 页面 | 员工操作 | 返回给业务系统的内容 |
+|---|---|---|---|
+| A 访客报销 | `/scenes/visitor-bx/` | 打开单据，点「智能分析」 | 结构化 JSON（摘要、风险、建议） |
+| B 客户分析 | `/scenes/customer-analysis/` | 选客户，点「执行客户分析」 | 同样的 JSON，**再多一份 HTML 附件**；业务系统转存后在本页查看 |
+
 仓库中的访客报销示例使用以下流程：
 
 ```text
@@ -167,6 +174,8 @@ flowchart TD
   → Octop POST /api/agents/{id}/upload   单据附件（如发票 PDF）写入专家 inbound/
   → Octop WSS  /api/agents/{id}/chat/ws  user_turn：单据 JSON + type:file 附件块
   → 后台接收流式响应并提取结果
+  → （案例 B）Octop GET /api/agents/{id}/workspace/download?path=outbound/...html
+  → 后台把文件字节写入自己的附件库，再给员工本系统查看地址
   → 业务页原位展示
 ```
 
@@ -179,6 +188,7 @@ flowchart TD
 - 示例专家 ID 通过 `OCTOP_AGENT_ID` 配置；当前联调目标为环境中的 `system-oa` 专家。
 - 当前 Demo 将专家流式回复拼接后提取 JSON，并在原页面展示。
 - 若配置了 `OCTOP_ATTACHMENTS_DIR`，分析前会把该目录下的 PDF/图片作为本单附件上传；浏览器不传文件。
+- 客户分析案例在同一条链上多一步：专家把 HTML 写到工作区（`send_file_to_user`），后台用 Octop `GET /api/agents/{id}/workspace/download?path=` 拉取字节，再写入业务系统附件库。员工看到的查看地址是业务系统自己的，不是 Octop，也不是 Demo 的 `/api/artifacts`。
 
 以上是当前 Demo 的实现事实，不代表所有 Octop 版本、部署方式或生产项目都必须采用完全相同的接口组合。
 
@@ -248,14 +258,17 @@ octop-integration-hub/
     scenes/
       01-business-api.md
   scenes/
-    visitor-bx/
+    visitor-bx/            # 场景 1 案例 A
+    customer-analysis/     # 场景 1 案例 B（多一份 HTML）
   app.py
+  scene1_customer.py
   .env.example
   .env                  # 本地配置，禁止提交
 ```
 
-- Demo 首页：http://127.0.0.1:18781/
-- 访客报销示例：http://127.0.0.1:18781/scenes/visitor-bx/
+- Demo 首页（场景 1 下挂两个案例）：http://127.0.0.1:18781/
+- 场景 1 案例 A 访客报销：http://127.0.0.1:18781/scenes/visitor-bx/
+- 场景 1 案例 B 客户分析（多一份 HTML 附件）：http://127.0.0.1:18781/scenes/customer-analysis/
 
 启动方式及环境变量说明以仓库根目录 README 和 `.env.example` 为准。
 
