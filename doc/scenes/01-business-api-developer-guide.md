@@ -201,9 +201,34 @@ Content-Type: application/json
 
 与 3.2 的访客报销是**同一个场景**：业务后台一次调用专家，员工不进 Octop。差别只是专家除 JSON 外还会把 HTML（或 Markdown）写到工作区。**取文件用的是 Octop 接口，不是 Demo 的 `/api/artifacts`。**
 
+**回合里必须能拿到具体文件路径。** Octop 不会在 `done` 后单独返回「附件列表」REST；业务系统依赖：
+
+1. **专家 JSON 里的 `files[]`**（与专家设计方写入 Schema / 提示词，见下例）。
+2. **同一轮 WebSocket** 里 `send_file_to_user` 等事件中的 `workspace_path`（协议细节以目标版本联调为准）。
+
+完整可拷贝示例：[场景 1 带 files 的回合结果](examples/scene1-result-with-files.md)。
+
+专家正文 JSON 示例（客户分析）：
+
+```json
+{
+  "summary": "……",
+  "risks": ["……"],
+  "suggestion": "review",
+  "reason": "……",
+  "files": [
+    {
+      "path": "outbound/C-2024-0088-analysis.html",
+      "filename": "C-2024-0088-analysis.html",
+      "title": "客户分析报告"
+    }
+  ]
+}
+```
+
 业务后台应：
 
-1. 在 `user_turn` 里约定输出路径，并要求 `send_file_to_user`；同时让 JSON 带上 `files[].path`。
+1. 在 `user_turn` 里约定输出路径，并要求 `send_file_to_user`；同时让 JSON 带上 `files[].path`（上表）。
 2. 回合结束后收集工作区相对路径，例如 `outbound/C-2024-0088-analysis.html`。
 3. 用服务账号 Token 下载字节：
 

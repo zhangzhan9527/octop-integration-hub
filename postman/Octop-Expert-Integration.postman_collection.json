@@ -254,7 +254,17 @@
               "raw": "{\n  \"type\": \"user_turn\",\n  \"text\": \"你是企业内部客户经营分析助手。1) 把自包含 HTML 报告写到工作区 outbound/C-2024-0088-analysis.html（内联 CSS，不要外链）。2) 写完必须 send_file_to_user，file_path 用刚才的相对路径。3) 只再输出 JSON：{\\\"summary\\\":\\\"\\\",\\\"risks\\\":[],\\\"suggestion\\\":\\\"pass 或 review 或 reject\\\",\\\"reason\\\":\\\"\\\",\\\"files\\\":[{\\\"path\\\":\\\"outbound/C-2024-0088-analysis.html\\\",\\\"filename\\\":\\\"C-2024-0088-analysis.html\\\",\\\"title\\\":\\\"客户分析报告\\\"}]}。客户：绍兴中科通信设备有限公司 C-2024-0088，年目标 4800000，YTD 3120000。\",\n  \"thread_id\": \"{{thread_id}}\",\n  \"hitl_policy\": { \"mode\": \"allow_all\" },\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"你是企业内部客户经营分析助手。1) 把自包含 HTML 报告写到工作区 outbound/C-2024-0088-analysis.html（内联 CSS，不要外链）。2) 写完必须 send_file_to_user，file_path 用刚才的相对路径。3) 只再输出 JSON：{\\\"summary\\\":\\\"\\\",\\\"risks\\\":[],\\\"suggestion\\\":\\\"pass 或 review 或 reject\\\",\\\"reason\\\":\\\"\\\",\\\"files\\\":[{\\\"path\\\":\\\"outbound/C-2024-0088-analysis.html\\\",\\\"filename\\\":\\\"C-2024-0088-analysis.html\\\",\\\"title\\\":\\\"客户分析报告\\\"}]}。客户：绍兴中科通信设备有限公司 C-2024-0088，年目标 4800000，YTD 3120000。\"\n    }\n  ]\n}"
             },
             "url": "{{octop_base}}/api/agents/{{agent_scene1}}/chat/ws",
-            "description": "场景 1 案例 B：专家除 JSON 外还要写出 HTML。这是 WebSocket 帧，复制到 1.6 发送。\n\n回合结束后：\n1. 从回复 JSON `files[].path` 或 `send_file_to_user` 取工作区路径（本例约定 `outbound/C-2024-0088-analysis.html`）。\n2. 把该路径写入集合变量 `workspace_path`。\n3. 发「1.7」下载文件字节。\n4. 业务系统自己存附件库，自己发查看 URL 给员工。Octop 没有 `http://127.0.0.1:18781/api/artifacts/...` 这种接口。"
+            "description": "场景 1 案例 B：专家除 JSON 外还要写出 HTML。这是 WebSocket 帧，复制到 1.6 发送。\n\n回合结束后：\n1. 从回复 JSON `files[].path` 或 `send_file_to_user` 取工作区路径（本例约定 `outbound/C-2024-0088-analysis.html`）。\n2. 把该路径写入集合变量 `workspace_path`。\n3. 发「1.7」下载文件字节。\n4. 业务系统自己存附件库，自己发查看 URL 给员工。Octop 没有 `http://127.0.0.1:18781/api/artifacts/...` 这种接口。\n\n专家应在正文 JSON 里带出 files（见「1.6d」）。"
+          }
+        },
+        {
+          "name": "1.6d 说明 · 回合结果里的 files[]（勿当 HTTP 发出）",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{octop_base}}/api/docs",
+            "description": "**只读说明。** 跑完 1.6c 的 WebSocket 后，在累积的正文里应能解析出类似下面的 JSON（专家必须按提示词输出）：\n\n```json\n{\n  \"summary\": \"一段中文摘要\",\n  \"risks\": [\"风险1\"],\n  \"suggestion\": \"review\",\n  \"reason\": \"判断理由\",\n  \"files\": [\n    {\n      \"path\": \"outbound/C-2024-0088-analysis.html\",\n      \"filename\": \"C-2024-0088-analysis.html\",\n      \"title\": \"客户分析报告\"\n    }\n  ]\n}\n```\n\n- `files[].path` 即 1.7 的 `workspace_path`。\n- 此外 WS 里可能有 `send_file_to_user`，内容带 `workspace_path`；与 JSON 合并去重后再下载。\n- 仓库文档：`doc/scenes/examples/scene1-result-with-files.md`\n\nOctop 没有单独的「查询本回合附件列表」接口；路径必须来自专家输出契约或 WS 扫描。"
           }
         },
         {

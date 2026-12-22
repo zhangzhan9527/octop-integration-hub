@@ -32,7 +32,15 @@ GET {octop_base}/api/agents/{agent_id}/workspace/download?path=outbound/C-2024-0
 Authorization: Bearer {access_token}
 ```
 
-`path` 来自提示词约定、回复 JSON 的 `files[].path`，或 WebSocket 里 `send_file_to_user`。不确定时先跑「1.8」列出 `outbound/`。
+`path` 来自提示词约定、回复 JSON 的 **`files[].path`**（见集合「1.6d」示例），或 WebSocket 里 `send_file_to_user`。不确定时先跑「1.8」列出 `outbound/`。
+
+专家回合应在 JSON 里声明结果文件，例如：
+
+```json
+"files": [{ "path": "outbound/C-2024-0088-analysis.html", "filename": "C-2024-0088-analysis.html", "title": "客户分析报告" }]
+```
+
+详细说明见 `doc/scenes/examples/scene1-result-with-files.md`。
 
 **不要**把 `http://127.0.0.1:18781/api/artifacts/...` 当成对接地址。那是假 OA 转存之后给页面看的副本，不是 Octop API。
 
